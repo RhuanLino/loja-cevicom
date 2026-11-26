@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rhuan Lanches</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --surface: #f2f0eb;      /* fundo das fotos */
+      --surface-2: #f7f6f3;
+      --line: #e4e1da;
+      --text: #1a1a1a;
+      --muted: #77736b;
+      --black: #111111;
+    }
+
+    html, body { height: 100%; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---------- Topo ---------- */
+    .topo {
+      background: var(--black);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .marca {
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pix {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .pix-key {
+      font-size: 13px;
+      color: rgba(255,255,255,.75);
+      letter-spacing: .3px;
+    }
+    .pix-key b { color: #fff; font-weight: 500; margin-left: 4px; }
+    .pix button {
+      background: transparent;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.85);
+      border-radius: 4px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .2s, color .2s;
+    }
+    .pix button:hover { background: #fff; color: var(--black); }
+
+    /* ---------- Layout ---------- */
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 28px;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    /* Lateral de categorias */
+    .cats {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: sticky;
+      top: 76px;
+      align-self: start;
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .cats::-webkit-scrollbar { display: none; }
+
+    .cat {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 64px;
+      padding: 0 0 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface-2);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      overflow: hidden;
+      transition: background .2s, color .2s, border-color .2s;
+    }
+    .cat img {
+      height: 100%;
+      width: 56px;
+      object-fit: contain;
+      padding: 6px 6px 6px 0;
+      flex-shrink: 0;
+    }
+    .cat:hover { border-color: #cfcbc2; }
+    .cat.ativa { background: var(--black); color: #fff; border-color: var(--black); }
+
+    /* Conteúdo */
+    .secao { margin-bottom: 40px; scroll-margin-top: 90px; }
+    .secao h2 {
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr));
+      gap: 24px 16px;
+    }
+
+    .card { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .card-nome, .card-desc { overflow-wrap: anywhere; }
+    main { min-width: 0; }
+    .card-img {
+      background: var(--surface);
+      border-radius: 6px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow: hidden;
+    }
+    .card-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: transform .3s ease;
+    }
+    .card:hover .card-img img { transform: scale(1.04); }
+
+    .card-nome {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+      margin-top: 2px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-preco { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .vazio { color: var(--muted); font-size: 14px; padding: 40px 0; }
+
+    /* ---------- Tablet ---------- */
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 180px minmax(0, 1fr); gap: 20px; }
+      .grid { grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 20px 12px; }
+    }
+
+    /* ---------- Mobile ---------- */
+    @media (max-width: 760px) {
+      .topo {
+        position: static;
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px;
+      }
+      .marca { font-size: 14px; letter-spacing: 3px; max-width: 100%; }
+      .pix {
+        width: 100%;
+        justify-content: space-between;
+        border-top: 1px solid rgba(255,255,255,.15);
+        padding-top: 12px;
+      }
+
+      .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; }
+
+      .cats {
+        flex-direction: row;
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        max-height: none;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 12px 16px;
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+        gap: 8px;
+      }
+      .cat {
+        flex: 0 0 auto;
+        height: 44px;
+        padding: 0 4px 0 12px;
+        white-space: nowrap;
+      }
+      .cat img { width: 36px; padding: 4px 4px 4px 0; }
+
+      main { padding: 16px; }
+      .secao { scroll-margin-top: 80px; margin-bottom: 32px; }
+      /* Uma coluna: foto à esquerda, texto à direita */
+      .grid { grid-template-columns: minmax(0, 1fr) !important; gap: 0; }
+      .card {
+        flex-direction: row;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .grid .card:first-child { padding-top: 0; }
+      .grid .card:last-child { border-bottom: none; }
+      .card-img {
+        flex: 0 0 96px;
+        width: 96px;
+        height: 96px;
+        padding: 8px;
+      }
+      .card > div:last-child { flex: 1; min-width: 0; }
+      .card-nome { font-size: 14px; }
+      .card-preco { font-size: 14px; color: var(--text); margin-top: 6px; }
+      .card:hover .card-img img { transform: none; }
+    }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translate(-50%, 90px);
+      background: var(--black);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 11px 18px;
+      border-radius: 6px;
+      transition: transform .25s;
+      z-index: 50;
+    }
+    .toast.show { transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+
+  <header class="topo">
+    <div class="marca" id="titulo">RHuan Lanches</div>
+    <div class="pix">
+      <div class="pix-key"><span>Pix</span><b id="pixKey"></b></div>
+      <button id="pixCopy">Copiar Pix</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="cats" id="cats"></aside>
+    <main id="conteudo"></main>
+  </div>
+
+  <div class="toast" id="toast">Chave Pix copiada</div>
+
+  <script>
+    // ===== CONFIGURAÇÃO =====
+    const TITULO = "Rhuan Lanches";
+    const PIX_KEY = "61998240924";
+    const PIX_KEY_EXIBICAO = "(61) 99824-0924";
+    const ARQUIVO_JSON = "produtos.json";
+
+    // Usado se o produtos.json não for encontrado
+    const PRODUTOS_PADRAO = [
+      { "nome": "Produto exemplo 1", "preco": 49.90, "descricao": "", "categoria": "Destaques", "imagem": "" },
+      { "nome": "Produto exemplo 2", "preco": 129.00, "descricao": "", "categoria": "Destaques", "imagem": "" },
+      { "nome": "Produto exemplo 3", "preco": 15.5, "descricao": "", "categoria": "Destaques", "imagem": "" },
+      { "nome": "Produto exemplo 4", "preco": 22, "descricao": "", "categoria": "Bebidas", "imagem": "" },
+      { "nome": "Produto exemplo 5", "preco": 9.9, "descricao": "", "categoria": "Bebidas", "imagem": "" }
+    ];
+    // ========================
+
+    const PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M32 66l13-15 9 10 7-7 9 12z" fill="#d9d5cc"/><circle cx="61" cy="40" r="5" fill="#d9d5cc"/></svg>'
+    );
+    const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+    const SEM_CATEGORIA = "Produtos";
+
+    const slug = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-");
+
+    function agrupar(lista) {
+      const grupos = new Map();
+      lista.forEach(p => {
+        const cat = (p.categoria || SEM_CATEGORIA).trim();
+        if (!grupos.has(cat)) grupos.set(cat, []);
+        grupos.get(cat).push(p);
+      });
+      return grupos;
+    }
+
+    function imagem(src, alt) {
+      const img = document.createElement("img");
+      img.src = src || PLACEHOLDER;
+      img.alt = alt || "";
+      img.loading = "lazy";
+      img.onerror = () => { img.src = PLACEHOLDER; };
+      return img;
+    }
+
+    function criarCard(p) {
+      const card = document.createElement("article");
+      card.className = "card";
+
+      const box = document.createElement("div");
+      box.className = "card-img";
+      box.appendChild(imagem(p.imagem, p.nome));
+
+      const info = document.createElement("div");
+      const nome = document.createElement("h3");
+      nome.className = "card-nome";
+      nome.textContent = p.nome || "";
+      info.appendChild(nome);
+
+      if (p.descricao) {
+        const d = document.createElement("p");
+        d.className = "card-desc";
+        d.textContent = p.descricao;
+        info.appendChild(d);
+      }
+
+      const preco = document.createElement("div");
+      preco.className = "card-preco";
+      preco.textContent = moeda.format(Number(p.preco) || 0);
+      info.appendChild(preco);
+
+      card.append(box, info);
+      return card;
+    }
+
+    function render(lista) {
+      const main = document.getElementById("conteudo");
+      const cats = document.getElementById("cats");
+      main.innerHTML = "";
+      cats.innerHTML = "";
+
+      if (!lista.length) {
+        main.innerHTML = '<p class="vazio">Nenhum produto cadastrado.</p>';
+        return;
+      }
+
+      const grupos = agrupar(lista);
+      let i = 0;
+
+      grupos.forEach((itens, cat) => {
+        const id = "cat-" + slug(cat);
+
+        const secao = document.createElement("section");
+        secao.className = "secao";
+        secao.id = id;
+        const h2 = document.createElement("h2");
+        h2.textContent = cat;
+        const grid = document.createElement("div");
+        grid.className = "grid";
+        itens.forEach(p => grid.appendChild(criarCard(p)));
+        secao.append(h2, grid);
+        main.appendChild(secao);
+
+        // Botão da categoria com a foto do primeiro produto
+        const btn = document.createElement("button");
+        btn.className = "cat" + (i === 0 ? " ativa" : "");
+        btn.dataset.alvo = id;
+        const nome = document.createElement("span");
+        nome.textContent = cat;
+        btn.appendChild(nome);
+        const capa = itens.find(p => p.imagem)?.imagem;
+        if (capa) btn.appendChild(imagem(capa, ""));
+        else btn.style.paddingRight = "14px";
+        btn.onclick = () => document.getElementById(id).scrollIntoView({ behavior: "smooth" });
+        cats.appendChild(btn);
+        i++;
+      });
+
+      cats.style.display = grupos.size > 1 ? "" : "none";
+      document.querySelector(".layout").style.gridTemplateColumns = grupos.size > 1 ? "" : "minmax(0, 1fr)";
+      observar();
+    }
+
+    let observer;
+    function observar() {
+      if (observer) observer.disconnect();
+      observer = new IntersectionObserver(entries => {
+        entries.forEach(e => {
+          if (!e.isIntersecting) return;
+          document.querySelectorAll(".cat").forEach(b => {
+            const ativa = b.dataset.alvo === e.target.id;
+            b.classList.toggle("ativa", ativa);
+            if (ativa) b.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+          });
+        });
+      }, { rootMargin: "-140px 0px -60% 0px" });
+      document.querySelectorAll(".secao").forEach(s => observer.observe(s));
+    }
+
+    async function carregar() {
+      let produtos;
+      try {
+        const r = await fetch(ARQUIVO_JSON, { cache: "no-store" });
+        if (!r.ok) throw new Error();
+        produtos = await r.json();
+      } catch {
+        produtos = PRODUTOS_PADRAO;
+      }
+      render(produtos);
+    }
+
+    // Pix
+    document.getElementById("titulo").textContent = TITULO;
+    document.title = TITULO;
+    document.getElementById("pixKey").textContent = PIX_KEY_EXIBICAO;
+    document.getElementById("pixCopy").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(PIX_KEY);
+      } catch {
+        const tmp = document.createElement("textarea");
+        tmp.value = PIX_KEY;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand("copy");
+        tmp.remove();
+      }
+      const t = document.getElementById("toast");
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1800);
+    });
+
+    carregar();
+  </script>
+</body>
+</html>
