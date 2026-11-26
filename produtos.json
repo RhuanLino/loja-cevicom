@@ -1,7 +1,9 @@
 [
-  { "nome": "Monster", "preco": 49.90, "descricao": "", "categoria": "Destaques", "imagem": "" },
-  { "nome": "Produto exemplo 2", "preco": 129.00, "descricao": "", "categoria": "Destaques", "imagem": "" },
-  { "nome": "Produto exemplo 3", "preco": 15.5, "descricao": "", "categoria": "Destaques", "imagem": "" },
-  { "nome": "Produto exemplo 4", "preco": 22, "descricao": "", "categoria": "Bebidas", "imagem": "" },
-  { "nome": "Produto exemplo 5", "preco": 9.9, "descricao": "", "categoria": "Bebidas", "imagem": "" }
+  { "nome": "Monster", "preco": 11.00, "descricao": "", "categoria": "Bebidas", "imagem": "https://www.contabilista.com.br/media/catalog/product/cache/32a75d45db07776be517e442979756d0/0/1/0104229A.jpg" },
+  { "nome": "Mentos", "preco": 2.50, "descricao": "", "categoria": "Doces", "imagem": "https://cdn.sanity.io/images/e4jxgyeh/production/8368cb104e4ab682547edb9c3c74f565715c0bee-1080x1350.jpg?w=1200&h=627" },
+  { "nome": "Fini Tubes", "preco": 1.50, "descricao": "", "categoria": "Doces", "imagem": "https://americanas.vtexassets.com/arquivos/ids/572873-768-auto/2755138833_1SZ.webp?v=638750843006600000&quality=9" },
+  { "nome": "Bombom Ouro Branco", "preco": 2.00, "descricao": "", "categoria": "Doces", "imagem": "https://www.lojatudoemum.com.br/media/catalog/product/cache/1/image/9df78eab33525d08d6e5fb8d27136e95/b/o/bombom_ouro_branco.png" },
+  { "nome": "Amendupã", "preco": 2.00, "descricao": "", "categoria": "Doces", "imagem": "https://cdn.awsli.com.br/2500x2500/1030/1030675/produto/347858157/aaa7dcb81a08b39b8b6e8174c04e90af-f7mfjie180.jpg" },
+  { "nome": "Halls", "preco": 2.50, "descricao": "", "categoria": "Doces", "imagem": "https://cdn.awsli.com.br/800x800/298/298064/produto/88571159/35cb189b58.jpg" },
+  { "nome": "Paçoca", "preco": 1.00, "descricao": "", "categoria": "Doces", "imagem": "https://i3-imagens-prd.araujo.com.br/webp/KIT_31310_4/KIT_31310_4_1.webp" }
 ]
