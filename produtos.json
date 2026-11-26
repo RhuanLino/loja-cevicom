@@ -1,0 +1,7 @@
+[
+  { "nome": "Monster", "preco": 49.90, "descricao": "", "categoria": "Destaques", "imagem": "" },
+  { "nome": "Produto exemplo 2", "preco": 129.00, "descricao": "", "categoria": "Destaques", "imagem": "" },
+  { "nome": "Produto exemplo 3", "preco": 15.5, "descricao": "", "categoria": "Destaques", "imagem": "" },
+  { "nome": "Produto exemplo 4", "preco": 22, "descricao": "", "categoria": "Bebidas", "imagem": "" },
+  { "nome": "Produto exemplo 5", "preco": 9.9, "descricao": "", "categoria": "Bebidas", "imagem": "" }
+];
