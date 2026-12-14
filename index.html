@@ -495,6 +495,22 @@
     .pg-resumo { font-size: 12px; color: var(--muted); line-height: 1.6; border-top: 1px solid var(--line); padding-top: 12px; }
     .pg-resumo b { color: var(--text); font-weight: 500; }
 
+    .pg-nota { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; }
+    .pg-status {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 13px; color: var(--text);
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px;
+    }
+    .pg-status .ponto { width: 8px; height: 8px; border-radius: 50%; background: #1f8f4e; animation: pulsa 1.2s ease-in-out infinite; flex-shrink: 0; }
+    @keyframes pulsa { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+    .pg-ok { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0 4px; text-align: center; }
+    .pg-ok strong { font-size: 18px; font-weight: 600; }
+    .pg-ok span { font-size: 13px; color: var(--muted); }
+    .pg-check {
+      width: 56px; height: 56px; border-radius: 50%; background: #1f8f4e; color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 28px;
+    }
+
     @media (max-width: 760px) {
       .card-acoes { margin-top: 10px; max-width: 160px; }
       .painel {
@@ -525,7 +541,7 @@
   </div>
 
   <button class="barra" id="barra" type="button">
-    <span><span class="badge" id="barraQtd">0</span>Ver carrinho</span>
+    <span><span class="badge" id="barraQtd">0</span><span id="barraRotulo">Ver carrinho</span></span>
     <span id="barraTotal">R$ 0,00</span>
   </button>
 
@@ -555,6 +571,9 @@
     const PIX_CIDADE = "BRASILIA";             // até 15 caracteres
     // WhatsApp para enviar o pedido/comprovante (deixe "" para esconder o botão)
     const WHATSAPP = "5561998240924";
+    // Endereço do Apps Script (termina em /exec) que confirma o pagamento sozinho.
+    // Deixe "" para usar só o Pix Copia e Cola com confirmação manual. Veja docs/pagamento-automatico.md
+    const API_URL = "";
 
     // Usado se o produtos.json não for encontrado
     const PRODUTOS_PADRAO = [
@@ -704,6 +723,8 @@
       const n = qtdCarrinho();
       document.getElementById("barraQtd").textContent = n;
       document.getElementById("barraTotal").textContent = moeda.format(totalCarrinho());
+      const emPagamento = pag && (pag.status === "aguardando" || pag.status === "manual");
+      document.getElementById("barraRotulo").textContent = emPagamento ? "Ver pagamento" : "Ver carrinho";
       const mostrar = n > 0 && !painelAberto;
       document.getElementById("barra").classList.toggle("show", mostrar);
       document.body.classList.toggle("tem-barra", n > 0);
@@ -720,8 +741,14 @@
 
     function abrirPainel() {
       painelAberto = true;
-      etapa = "carrinho";
-      desenharCarrinho();
+      if (pag && (pag.status === "aguardando" || pag.status === "manual")) {
+        etapa = "pagamento";
+        desenharPagamento();
+      } else {
+        pag = null;
+        etapa = "carrinho";
+        desenharCarrinho();
+      }
       painel.classList.add("show");
       fundo.classList.add("show");
       painel.setAttribute("aria-hidden", "false");
@@ -790,39 +817,231 @@
       rodape.append(total, confirmar, limpar);
     }
 
-    function confirmarPedido() {
+    // ----- Pagamento -----
+    const CHAVE_PEDIDO = "pedido-" + slug(TITULO);
+    let pag = null;      // { pedido, valor, total, codigo, itens, auto, aviso, status, expiraEm }
+    let pagTimer = null; // status: "aguardando" | "manual" | "pago" | "expirado"
+
+    function salvarPag() {
+      try {
+        if (pag && pag.auto && pag.status === "aguardando") localStorage.setItem(CHAVE_PEDIDO, JSON.stringify(pag));
+        else localStorage.removeItem(CHAVE_PEDIDO);
+      } catch {}
+    }
+    function pararPag() { clearInterval(pagTimer); pagTimer = null; }
+    function descartarPag() { pararPag(); pag = null; salvarPag(); }
+
+    async function chamarApi(params, ms) {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), ms || 15000);
+      try {
+        const r = await fetch(API_URL + "?" + new URLSearchParams(params), { signal: ctl.signal, cache: "no-store" });
+        return await r.json();
+      } finally { clearTimeout(t); }
+    }
+
+    function telaMensagem(texto, voltar) {
+      document.getElementById("painelTitulo").textContent = "Pagamento via Pix";
+      corpo.innerHTML = "";
+      rodape.innerHTML = "";
+      const p = document.createElement("p");
+      p.className = "vazio";
+      p.textContent = texto;
+      corpo.appendChild(p);
+      if (voltar) {
+        const b = document.createElement("button");
+        b.className = "btn sec";
+        b.textContent = "Voltar ao carrinho";
+        b.onclick = () => { etapa = "carrinho"; desenharCarrinho(); };
+        rodape.appendChild(b);
+      }
+    }
+
+    async function confirmarPedido() {
       const itens = itensCarrinho();
       const total = totalCarrinho();
       if (!itens.length || total <= 0) return;
 
+      descartarPag();
       etapa = "pagamento";
-      const pedido = "PED" + Date.now().toString(36).toUpperCase();
-      const codigo = gerarPixCopiaECola({
-        chave: PIX_CHAVE_BRCODE, nome: PIX_NOME, cidade: PIX_CIDADE, valor: total, txid: pedido
-      });
+      let auto = false, pedido = "", valor = total, expiraEm = 0, aviso = "";
 
-      document.getElementById("painelTitulo").textContent = "Pagamento via Pix";
+      if (API_URL) {
+        telaMensagem("Gerando seu pagamento…");
+        try {
+          const r = await chamarApi({
+            action: "criar",
+            itens: JSON.stringify(itens.map(i => ({ nome: i.nome, qtd: i.qtd, preco: i.preco })))
+          });
+          if (r.ok) {
+            auto = true; pedido = r.pedido; valor = Number(r.valor); expiraEm = Number(r.expiraEm) || 0;
+          } else if (r.erro === "ocupado") {
+            etapa = "erro";
+            return telaMensagem("Há muitos pedidos aguardando pagamento agora. Tente novamente em alguns minutos.", true);
+          } else if (r.erro === "produto_desconhecido" || r.erro === "itens_invalidos") {
+            etapa = "erro";
+            return telaMensagem("Algum item do carrinho não está mais disponível. Atualize a página e tente de novo.", true);
+          } else {
+            throw new Error(r.erro);
+          }
+        } catch {
+          aviso = "Não foi possível confirmar o pagamento automaticamente. Depois de pagar, envie o comprovante pelo WhatsApp.";
+        }
+      }
+      if (!pedido) pedido = "PED" + Date.now().toString(36).toUpperCase();
+      if (etapa !== "pagamento") return; // o usuário saiu da tela enquanto o pedido era criado
+
+      pag = {
+        pedido, valor, total, auto, aviso, expiraEm,
+        status: auto ? "aguardando" : "manual",
+        itens: itens.map(i => ({ nome: i.nome, qtd: i.qtd, preco: i.preco })),
+        codigo: gerarPixCopiaECola({ chave: PIX_CHAVE_BRCODE, nome: PIX_NOME, cidade: PIX_CIDADE, valor, txid: pedido })
+      };
+      salvarPag();
+      desenharPagamento();
+      atualizarTudo();
+      if (auto) iniciarPoll();
+    }
+
+    function iniciarPoll() {
+      pararPag();
+      const verificar = async () => {
+        if (!pag || pag.status !== "aguardando") return pararPag();
+        const id = pag.pedido;
+        try {
+          const r = await chamarApi({ action: "status", pedido: id }, 10000);
+          if (!pag || pag.pedido !== id || pag.status !== "aguardando") return;
+          if (r.status === "pago") pagamentoConfirmado();
+          else if (r.status === "expirado" || r.status === "nao_encontrado") {
+            pararPag();
+            pag.status = "expirado";
+            salvarPag();
+            if (painelAberto && etapa === "pagamento") desenharPagamento();
+            atualizarTudo();
+          }
+        } catch { /* sem internet agora: tenta de novo no próximo ciclo */ }
+      };
+      pagTimer = setInterval(verificar, 4000);
+      verificar();
+    }
+
+    function pagamentoConfirmado() {
+      pararPag();
+      pag.status = "pago";
+      salvarPag();
+      carrinho.clear();
+      salvarCarrinho();
+      if (painelAberto) { etapa = "pagamento"; desenharPagamento(); }
+      else avisar("Pagamento confirmado! Pedido " + pag.pedido, 5000);
+      atualizarTudo();
+    }
+
+    function resumoPedido(p) {
+      const resumo = document.createElement("div");
+      resumo.className = "pg-resumo";
+      resumo.innerHTML = "<div>Pedido <b></b></div>";
+      resumo.querySelector("b").textContent = p.pedido;
+      p.itens.forEach(i => {
+        const d = document.createElement("div");
+        d.textContent = i.qtd + "× " + i.nome + " — " + moeda.format(i.preco * i.qtd);
+        resumo.appendChild(d);
+      });
+      return resumo;
+    }
+
+    function botaoZap(p) {
+      if (!WHATSAPP) return null;
+      const linhas = [
+        "Olá! Fiz o pedido " + p.pedido + ":",
+        ...p.itens.map(i => "• " + i.qtd + "x " + i.nome + " — " + moeda.format(i.preco * i.qtd)),
+        "Total: " + moeda.format(p.valor),
+        "Segue o comprovante do Pix."
+      ];
+      const a = document.createElement("a");
+      a.className = "btn zap";
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(linhas.join("\n"));
+      a.textContent = "Enviar comprovante no WhatsApp";
+      return a;
+    }
+
+    function botao(texto, classe, fn) {
+      const b = document.createElement("button");
+      b.className = classe;
+      b.textContent = texto;
+      b.onclick = fn;
+      return b;
+    }
+
+    function desenharPagamento() {
+      const p = pag;
+      document.getElementById("painelTitulo").textContent = p.status === "pago" ? "Pedido confirmado" : "Pagamento via Pix";
       corpo.innerHTML = "";
       rodape.innerHTML = "";
+      corpo.scrollTop = 0;
 
       const pg = document.createElement("div");
       pg.className = "pg";
 
+      if (p.status === "pago") {
+        const ok = document.createElement("div");
+        ok.className = "pg-ok";
+        ok.innerHTML = '<div class="pg-check">✓</div><strong>Pagamento confirmado</strong><span></span>';
+        ok.querySelector("span").textContent = "Pedido " + p.pedido + " · " + moeda.format(p.valor);
+        pg.append(ok, resumoPedido(p));
+        corpo.appendChild(pg);
+        rodape.appendChild(botao("Fechar", "btn", () => { descartarPag(); fecharPainel(); }));
+        return;
+      }
+
+      if (p.status === "expirado") {
+        const msg = document.createElement("p");
+        msg.className = "vazio";
+        msg.textContent = "Este pedido expirou. Volte ao carrinho para gerar um novo pagamento. Se você já pagou, envie o comprovante pelo WhatsApp.";
+        pg.append(msg, resumoPedido(p));
+        corpo.appendChild(pg);
+        const zap = botaoZap(p);
+        if (zap) rodape.appendChild(zap);
+        rodape.appendChild(botao("Voltar ao carrinho", "btn sec", () => { descartarPag(); etapa = "carrinho"; desenharCarrinho(); atualizarTudo(); }));
+        return;
+      }
+
       const valor = document.createElement("div");
       valor.className = "pg-valor";
-      valor.innerHTML = "<small>Valor a pagar</small><strong></strong>";
-      valor.querySelector("strong").textContent = moeda.format(total);
+      valor.innerHTML = "<small>Pague exatamente</small><strong></strong>";
+      valor.querySelector("strong").textContent = moeda.format(p.valor);
+      pg.appendChild(valor);
+
+      const ajuste = Math.round((p.valor - p.total) * 100);
+      if (p.auto && ajuste > 0) {
+        const nota = document.createElement("div");
+        nota.className = "pg-nota";
+        nota.textContent = "Inclui " + moeda.format(ajuste / 100) + " para identificar o seu pagamento automaticamente.";
+        pg.appendChild(nota);
+      }
+      if (p.auto) {
+        const st = document.createElement("div");
+        st.className = "pg-status";
+        st.innerHTML = '<span class="ponto"></span><span>Aguardando pagamento… esta tela atualiza sozinha.</span>';
+        pg.appendChild(st);
+      }
+      if (p.aviso) {
+        const nota = document.createElement("div");
+        nota.className = "pg-nota";
+        nota.textContent = p.aviso;
+        pg.appendChild(nota);
+      }
 
       const qr = document.createElement("div");
       qr.className = "pg-qr";
       try {
         const q = qrcode(0, "M");
-        q.addData(codigo);
+        q.addData(p.codigo);
         q.make();
         qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
-      } catch {
-        qr.style.display = "none";
-      }
+        pg.appendChild(qr);
+      } catch {}
 
       const blocoCodigo = document.createElement("div");
       const label = document.createElement("div");
@@ -832,9 +1051,10 @@
       area.className = "pg-codigo";
       area.readOnly = true;
       area.rows = 5;
-      area.value = codigo;
+      area.value = p.codigo;
       area.onclick = () => area.select();
       blocoCodigo.append(label, area);
+      pg.appendChild(blocoCodigo);
 
       const passos = document.createElement("ol");
       passos.className = "pg-passos";
@@ -843,54 +1063,17 @@
        "Confira o valor e o recebedor, e confirme o pagamento."].forEach(t => {
         const li = document.createElement("li"); li.textContent = t; passos.appendChild(li);
       });
-
-      const resumo = document.createElement("div");
-      resumo.className = "pg-resumo";
-      resumo.innerHTML = "<div>Pedido <b></b></div>";
-      resumo.querySelector("b").textContent = pedido;
-      itens.forEach(i => {
-        const d = document.createElement("div");
-        d.textContent = i.qtd + "× " + i.nome + " — " + moeda.format(i.preco * i.qtd);
-        resumo.appendChild(d);
-      });
-
-      pg.append(valor, qr, blocoCodigo, passos, resumo);
+      pg.append(passos, resumoPedido(p));
       corpo.appendChild(pg);
 
-      const copiar = document.createElement("button");
-      copiar.className = "btn";
-      copiar.textContent = "Copiar código Pix";
-      copiar.onclick = () => copiarTexto(codigo, "Código Pix copiado");
-      rodape.appendChild(copiar);
-
-      if (WHATSAPP) {
-        const linhas = [
-          "Olá! Fiz o pedido " + pedido + ":",
-          ...itens.map(i => "• " + i.qtd + "x " + i.nome + " — " + moeda.format(i.preco * i.qtd)),
-          "Total: " + moeda.format(total),
-          "Segue o comprovante do Pix."
-        ];
-        const zap = document.createElement("a");
-        zap.className = "btn zap";
-        zap.target = "_blank";
-        zap.rel = "noopener";
-        zap.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(linhas.join("\n"));
-        zap.textContent = "Enviar comprovante no WhatsApp";
-        rodape.appendChild(zap);
+      rodape.appendChild(botao("Copiar código Pix", "btn", () => copiarTexto(p.codigo, "Código Pix copiado")));
+      if (!p.auto) {
+        const zap = botaoZap(p);
+        if (zap) rodape.appendChild(zap);
+        rodape.appendChild(botao("Já paguei — novo pedido", "btn sec", () => { descartarPag(); carrinho.clear(); salvarCarrinho(); fecharPainel(); }));
       }
-
-      const novo = document.createElement("button");
-      novo.className = "btn sec";
-      novo.textContent = "Já paguei — novo pedido";
-      novo.onclick = () => { carrinho.clear(); salvarCarrinho(); fecharPainel(); };
-
-      const voltar = document.createElement("button");
-      voltar.className = "link-limpar";
-      voltar.textContent = "Voltar e editar o carrinho";
-      voltar.onclick = () => { etapa = "carrinho"; desenharCarrinho(); };
-
-      rodape.append(novo, voltar);
-      corpo.scrollTop = 0;
+      rodape.appendChild(botao(p.auto ? "Cancelar e editar o carrinho" : "Voltar e editar o carrinho", "link-limpar",
+        () => { descartarPag(); etapa = "carrinho"; desenharCarrinho(); atualizarTudo(); }));
     }
 
     // ===== PIX COPIA E COLA (BR Code estático, padrão EMV do Banco Central) =====
@@ -940,10 +1123,16 @@
         document.execCommand("copy");
         tmp.remove();
       }
+      avisar(aviso);
+    }
+
+    let toastTimer;
+    function avisar(msg, ms) {
       const t = document.getElementById("toast");
-      t.textContent = aviso;
+      t.textContent = msg;
       t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 1800);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), ms || 1800);
     }
 
     document.getElementById("barra").onclick = abrirPainel;
@@ -1028,6 +1217,21 @@
       lerCarrinho();
       render(produtos);
       atualizarTudo();
+      retomarPedido();
+    }
+
+    // Se a página recarregou enquanto o cliente pagava no app do banco, volta para a tela do pagamento
+    function retomarPedido() {
+      try {
+        const s = JSON.parse(localStorage.getItem(CHAVE_PEDIDO) || "null");
+        if (s && s.auto && s.status === "aguardando" && s.expiraEm > Date.now() && carrinho.size) {
+          pag = s;
+          abrirPainel();
+          iniciarPoll();
+        } else {
+          localStorage.removeItem(CHAVE_PEDIDO);
+        }
+      } catch {}
     }
 
     // Pix
