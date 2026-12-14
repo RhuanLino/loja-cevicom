@@ -5,11 +5,11 @@
  * Passo a passo de instalação: docs/pagamento-automatico.md
  *
  * Como funciona:
- *  1. O site chama  ?action=criar  e recebe um pedido com um valor ÚNICO
- *     (total + até 9 centavos), para que cada Pix pendente tenha um valor diferente.
- *  2. O celular Android (MacroDroid) lê a notificação "Você recebeu um Pix de R$ X"
+ *  1. O site chama  ?action=criar  informando os itens e o NOME de quem vai pagar o Pix.
+ *  2. O celular Android (MacroDroid) lê a notificação do banco
+ *     ("Fulano, CPF/CNPJ ***.628.163-**, enviou um Pix de R$ 7,00 ...")
  *     e envia o texto para  ?action=notificacao&token=...
- *  3. O script acha o pedido pendente com esse valor e marca como "pago".
+ *  3. O script acha o pedido pendente com esse VALOR e esse NOME e marca como "pago".
  *  4. O site pergunta  ?action=status&pedido=...  a cada poucos segundos.
  *
  * Propriedades do script (Configurações do projeto → Propriedades do script):
@@ -20,14 +20,14 @@
 
 const EXPIRA_MIN = 30;         // minutos que o pedido aguarda pagamento
 const TOLERANCIA_MIN = 10;     // depois de expirar, o valor segue reservado e ainda aceita pagamento
-const MAX_EXTRA_CENTAVOS = 9;  // máximo de centavos somados para diferenciar pedidos
+const EXIGIR_NOME = true;      // true: o nome do pagador na notificação precisa bater com o nome digitado no pedido
 const MAX_PENDENTES = 40;      // limite de pedidos aguardando pagamento ao mesmo tempo
 const MAX_ITENS = 30;
 const LINHAS_LIDAS = 200;      // só os pedidos mais recentes são consultados
 
 const ABA_PEDIDOS = 'Pedidos';
 const ABA_LOG = 'Notificacoes';
-const COLS_PEDIDOS = ['Pedido', 'Criado em', 'Expira em', 'Valor (R$)', 'Itens', 'Status', 'Pago em'];
+const COLS_PEDIDOS = ['Pedido', 'Criado em', 'Expira em', 'Valor (R$)', 'Itens', 'Status', 'Pago em', 'Pagador'];
 const COLS_LOG = ['Recebido em', 'Texto da notificação', 'Resultado'];
 
 /** Rode uma vez no editor (▶ Executar) para criar as abas e autorizar o script. */
@@ -47,7 +47,7 @@ function tratar_(e) {
   try {
     switch (p.action) {
       case 'criar':
-        return criarPedido_(p.itens);
+        return criarPedido_(p.itens, p.nome);
       case 'status':
         return statusPedido_(p.pedido);
       case 'notificacao':
@@ -63,7 +63,9 @@ function tratar_(e) {
 
 // ---------- Criar pedido (chamado pelo site) ----------
 
-function criarPedido_(itensJson) {
+function criarPedido_(itensJson, nomePagador) {
+  const pagador = String(nomePagador || '').trim().slice(0, 60);
+  if (EXIGIR_NOME && !tokens_(pagador).length) return { erro: 'nome_invalido' };
   let itens;
   try { itens = JSON.parse(itensJson); } catch (e) { return { erro: 'itens_invalidos' }; }
   if (!Array.isArray(itens) || !itens.length || itens.length > MAX_ITENS) return { erro: 'itens_invalidos' };
@@ -91,7 +93,6 @@ function criarPedido_(itensJson) {
   return comLock_(function () {
     const agora = Date.now();
     const lido = lerPedidos_();
-    const ocupados = {};
     let pendentes = 0;
     lido.linhas.forEach(function (l) {
       if (l.status !== 'pendente') return;
@@ -100,18 +101,13 @@ function criarPedido_(itensJson) {
         return;
       }
       pendentes++;
-      ocupados[l.centavos] = true;
     });
     if (pendentes >= MAX_PENDENTES) return { erro: 'ocupado' };
 
-    let extra = 0;
-    while (extra <= MAX_EXTRA_CENTAVOS && ocupados[centavos + extra]) extra++;
-    if (extra > MAX_EXTRA_CENTAVOS) return { erro: 'ocupado' };
-
-    const total = centavos + extra;
+    const total = centavos;
     const id = novoId_(lido.linhas);
     const expira = agora + EXPIRA_MIN * 60000;
-    lido.aba.appendRow([id, new Date(agora), new Date(expira), total / 100, resumo.join(', '), 'pendente', '']);
+    lido.aba.appendRow([id, new Date(agora), new Date(expira), total / 100, resumo.join(', '), 'pendente', '', pagador]);
     return { ok: true, pedido: id, valor: total / 100, expiraEm: expira };
   });
 }
@@ -140,28 +136,51 @@ function receberNotificacao_(token, texto) {
 }
 
 function conciliar_(texto) {
-  // Aceita "Você recebeu...", "Pix recebido", "Fulano te enviou..."; recusa "Você enviou/pagou..."
-  const recebido = /receb|te enviou|te transferiu|te pagou/i.test(texto);
+  // Aceita "Pix Recebido... Fulano enviou um Pix de R$ 7,00 ... para sua conta", "Você recebeu...",
+  // "Fulano te enviou..."; recusa "Você enviou/pagou...".
+  const recebido = /receb|te enviou|te transferiu|te pagou|enviou um pix.*para (a )?sua conta/i.test(texto);
   const saida = /voc[eê]\s+(enviou|pagou|fez|transferiu)|paguei|d[eé]bito|compra/i.test(texto);
-  if (!recebido || saida) {
-    return 'ignorada: não parece um Pix recebido';
-  }
+  if (!recebido || saida) return 'ignorada: não parece um Pix recebido';
   const centavos = extrairCentavos_(texto);
   if (centavos === null) return 'ignorada: valor não encontrado';
 
   const agora = Date.now();
   const lido = lerPedidos_();
-  const candidatos = lido.linhas
-    .filter(function (l) {
-      return l.status === 'pendente' && l.centavos === centavos && agora <= l.expira + TOLERANCIA_MIN * 60000;
-    })
+  const mesmoValor = lido.linhas.filter(function (l) {
+    return l.status === 'pendente' && l.centavos === centavos && agora <= l.expira + TOLERANCIA_MIN * 60000;
+  });
+  if (!mesmoValor.length) return 'sem pedido pendente com R$ ' + (centavos / 100).toFixed(2);
+
+  const candidatos = mesmoValor
+    .filter(function (l) { return !EXIGIR_NOME || nomeConfere_(l.pagador, texto); })
     .sort(function (a, b) { return a.criado - b.criado; });
-  if (!candidatos.length) return 'sem pedido pendente com R$ ' + (centavos / 100).toFixed(2);
+  if (!candidatos.length) {
+    return 'valor bate com o(s) pedido(s) ' + mesmoValor.map(function (l) { return l.pedido; }).join(', ') +
+      ', mas o nome do pagador não confere — confira e marque como pago na planilha, se for o caso';
+  }
 
   const l = candidatos[0];
   lido.aba.getRange(l.linha, 6).setValue('pago');
   lido.aba.getRange(l.linha, 7).setValue(new Date());
   return 'pedido ' + l.pedido + ' marcado como pago';
+}
+
+/** Palavras do nome sem acento/maiúsculas, ignorando "de", "da", iniciais soltas etc. */
+function tokens_(nome) {
+  return String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ').split(/\s+/)
+    .filter(function (t) { return t.length >= 2 && ['de', 'da', 'do', 'das', 'dos'].indexOf(t) < 0; });
+}
+
+/** Todas as palavras do nome digitado precisam aparecer no nome do pagador da notificação. */
+function nomeConfere_(digitado, texto) {
+  const procurados = tokens_(digitado);
+  if (!procurados.length) return false;
+  const corte = texto.search(/CPF|CNPJ/i); // o nome vem antes do "CPF/CNPJ ***.628.163-**"
+  let nome = corte > 0 ? texto.slice(0, corte) : texto;
+  nome = nome.replace(/^[^!:]*[!:]\s*/, ''); // tira saudações como "Que ótimo!" antes do nome
+  const presentes = tokens_(nome);
+  return procurados.every(function (t) { return presentes.indexOf(t) >= 0; });
 }
 
 /** "Você recebeu um Pix de R$ 1.234,56" -> 123456 */
@@ -209,6 +228,7 @@ function lerPedidos_() {
       expira: new Date(v[2]).getTime(),
       centavos: Math.round(Number(v[3]) * 100),
       status: String(v[5]),
+      pagador: String(v[7] || ''),
     };
   });
   return { aba: aba, linhas: linhas };

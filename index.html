@@ -495,6 +495,15 @@
     .pg-resumo { font-size: 12px; color: var(--muted); line-height: 1.6; border-top: 1px solid var(--line); padding-top: 12px; }
     .pg-resumo b { color: var(--text); font-weight: 500; }
 
+    .campo { display: flex; flex-direction: column; gap: 6px; }
+    .campo label { font-size: 12px; color: var(--muted); }
+    .campo input {
+      font-family: inherit; font-size: 14px; color: var(--text);
+      border: 1px solid var(--line); border-radius: 6px; padding: 11px 12px; width: 100%;
+    }
+    .campo input:focus { outline: none; border-color: var(--black); }
+    .campo small { font-size: 11px; color: var(--muted); line-height: 1.4; }
+    .campo.erro input { border-color: #c0392b; }
     .pg-nota { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; }
     .pg-status {
       display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -814,11 +823,39 @@
       limpar.textContent = "Esvaziar carrinho";
       limpar.onclick = () => { carrinho.clear(); salvarCarrinho(); atualizarTudo(); };
 
-      rodape.append(total, confirmar, limpar);
+      if (API_URL) {
+        const campo = document.createElement("div");
+        campo.className = "campo";
+        campo.id = "campoNome";
+        const lb = document.createElement("label");
+        lb.htmlFor = "nomePagador";
+        lb.textContent = "Nome de quem vai pagar o Pix";
+        const inp = document.createElement("input");
+        inp.id = "nomePagador";
+        inp.type = "text";
+        inp.autocomplete = "name";
+        inp.maxLength = 60;
+        inp.placeholder = "Como aparece na conta do banco";
+        inp.value = nomePagador;
+        inp.oninput = () => {
+          nomePagador = inp.value;
+          campo.classList.remove("erro");
+          try { localStorage.setItem(CHAVE_NOME, nomePagador); } catch {}
+        };
+        const dica = document.createElement("small");
+        dica.textContent = "É assim que identificamos o seu pagamento automaticamente. Use o nome da conta que vai pagar.";
+        campo.append(lb, inp, dica);
+        rodape.append(total, campo, confirmar, limpar);
+      } else {
+        rodape.append(total, confirmar, limpar);
+      }
     }
 
     // ----- Pagamento -----
     const CHAVE_PEDIDO = "pedido-" + slug(TITULO);
+    const CHAVE_NOME = "pagador-" + slug(TITULO);
+    let nomePagador = "";
+    try { nomePagador = localStorage.getItem(CHAVE_NOME) || ""; } catch {}
     let pag = null;      // { pedido, valor, total, codigo, itens, auto, aviso, status, expiraEm }
     let pagTimer = null; // status: "aguardando" | "manual" | "pago" | "expirado"
 
@@ -862,6 +899,12 @@
       const total = totalCarrinho();
       if (!itens.length || total <= 0) return;
 
+      if (API_URL && nomePagador.trim().length < 3) {
+        const c = document.getElementById("campoNome");
+        if (c) { c.classList.add("erro"); c.querySelector("input").focus(); }
+        return avisar("Informe o nome de quem vai pagar o Pix");
+      }
+
       descartarPag();
       etapa = "pagamento";
       let auto = false, pedido = "", valor = total, expiraEm = 0, aviso = "";
@@ -871,6 +914,7 @@
         try {
           const r = await chamarApi({
             action: "criar",
+            nome: nomePagador.trim(),
             itens: JSON.stringify(itens.map(i => ({ nome: i.nome, qtd: i.qtd, preco: i.preco })))
           });
           if (r.ok) {
@@ -878,6 +922,9 @@
           } else if (r.erro === "ocupado") {
             etapa = "erro";
             return telaMensagem("Há muitos pedidos aguardando pagamento agora. Tente novamente em alguns minutos.", true);
+          } else if (r.erro === "nome_invalido") {
+            etapa = "erro";
+            return telaMensagem("Informe o nome de quem vai pagar o Pix para identificarmos o pagamento.", true);
           } else if (r.erro === "produto_desconhecido" || r.erro === "itens_invalidos") {
             etapa = "erro";
             return telaMensagem("Algum item do carrinho não está mais disponível. Atualize a página e tente de novo.", true);
@@ -892,7 +939,7 @@
       if (etapa !== "pagamento") return; // o usuário saiu da tela enquanto o pedido era criado
 
       pag = {
-        pedido, valor, total, auto, aviso, expiraEm,
+        pedido, valor, total, auto, aviso, expiraEm, pagador: nomePagador.trim(),
         status: auto ? "aguardando" : "manual",
         itens: itens.map(i => ({ nome: i.nome, qtd: i.qtd, preco: i.preco })),
         codigo: gerarPixCopiaECola({ chave: PIX_CHAVE_BRCODE, nome: PIX_NOME, cidade: PIX_CIDADE, valor, txid: pedido })
@@ -1018,6 +1065,12 @@
         const nota = document.createElement("div");
         nota.className = "pg-nota";
         nota.textContent = "Inclui " + moeda.format(ajuste / 100) + " para identificar o seu pagamento automaticamente.";
+        pg.appendChild(nota);
+      }
+      if (p.auto && p.pagador) {
+        const nota = document.createElement("div");
+        nota.className = "pg-nota";
+        nota.textContent = "Pague com a conta em nome de " + p.pagador + ", para o pagamento ser identificado automaticamente.";
         pg.appendChild(nota);
       }
       if (p.auto) {
