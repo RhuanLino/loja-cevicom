@@ -3,14 +3,24 @@
 Como funciona:
 
 ```
-Cliente confirma o pedido ──► Apps Script cria o pedido com valor único (ex.: R$ 34,07)
+Cliente informa o NOME de quem vai pagar e confirma ──► Apps Script cria o pedido (valor exato)
 Cliente paga o Pix ─────────► banco notifica o seu celular Android
 MacroDroid (no celular) ────► envia o texto da notificação para o Apps Script
-Apps Script ────────────────► acha o pedido com esse valor e marca "pago"
+Apps Script ────────────────► acha o pedido com esse valor + esse nome e marca "pago"
 Tela do cliente ────────────► consulta a cada 4 s e mostra "Pagamento confirmado ✓"
 ```
 
 Tudo roda no Google (planilha + Apps Script) e no app MacroDroid, sem custo. Se qualquer parte falhar, o site volta a funcionar como antes (Pix Copia e Cola + comprovante no WhatsApp).
+
+### Como o pedido é identificado (sem mexer no valor)
+
+O código Pix leva o número do pedido no `txid`, mas **o banco não repassa o `txid` nem a mensagem** na notificação (a mensagem só aparece no comprovante). O que a notificação do Banco do Brasil traz é, por exemplo:
+
+> Pix Recebido — *Que ótimo! Thiago S Ferreira, CPF/CNPJ \*\*\*.628.163-\*\* , enviou um Pix de R$ 7,00, da Instituição BCO SANTANDER (BRASI, para sua conta Corrente às 17:46.*
+
+Por isso o site pede o **nome de quem vai pagar** e o script confere **valor + nome** (sem acento, sem diferença de maiúsculas, ignorando "de/da/do"; basta o nome digitado estar contido no nome do pagador, então "Thiago Ferreira" casa com "Thiago S Ferreira"). Dois clientes com o mesmo valor ao mesmo tempo são separados pelo nome.
+
+Limitação: se **outra pessoa** pagar (ex.: a mãe paga o pedido do filho), o nome não bate e o pedido **não é confirmado sozinho**. A aba **Notificacoes** mostra "valor bate com o(s) pedido(s) ..., mas o nome do pagador não confere": confira e marque `pago` na planilha. Se preferir confirmar só pelo valor, mude `EXIGIR_NOME` para `false` no `Code.gs`; mas então qualquer Pix de mesmo valor, de qualquer pessoa, confirma o pedido mais antigo com aquele valor.
 
 ## 1. Planilha e script (≈10 min)
 
@@ -29,6 +39,8 @@ Tudo roda no Google (planilha + Apps Script) e no app MacroDroid, sem custo. Se 
    Copie a **URL do app da Web** (termina em `/exec`).
 6. No `index.html`, cole essa URL em `const API_URL = "...";` e publique o site.
 
+> Se você já tinha criado a aba **Pedidos** antes desta versão, apague a aba (ela é recriada) para que a coluna **Pagador** apareça.
+
 > Sempre que alterar o `Code.gs`, faça **Implantar › Gerenciar implantações › ✏️ › Versão: Nova versão › Implantar**. Sem isso a URL continua rodando o código antigo.
 
 ### Teste rápido do script (sem celular)
@@ -36,10 +48,10 @@ Tudo roda no Google (planilha + Apps Script) e no app MacroDroid, sem custo. Se 
 Abra no navegador, trocando `URL` e `TOKEN`:
 
 ```
-URL?action=notificacao&token=TOKEN&texto=Você recebeu um Pix de R$ 34,07
+URL?action=notificacao&token=TOKEN&texto=Fulano de Tal, CPF/CNPJ ***.628.163-** , enviou um Pix de R$ 34,00 para sua conta
 ```
 
-Deve responder `{"ok":true,"resultado":"..."}`, e a linha aparece na aba **Notificacoes**. Para um teste completo, faça um pedido no site e depois rode a URL acima com o valor exato mostrado na tela: a tela do pedido deve virar "Pagamento confirmado".
+Deve responder `{"ok":true,"resultado":"..."}`, e a linha aparece na aba **Notificacoes**. Para um teste completo, faça um pedido no site com o nome "Fulano de Tal" e depois rode a URL acima com o valor exato do pedido: a tela deve virar "Pagamento confirmado".
 
 ## 2. Celular Android com MacroDroid
 
@@ -47,7 +59,7 @@ Deve responder `{"ok":true,"resultado":"..."}`, e a linha aparece na aba **Notif
 2. Conceda ao MacroDroid o **acesso às notificações** (ele pede ao criar o gatilho).
 3. Nas configurações do Android, tire o MacroDroid da **otimização de bateria** ("Sem restrições"), senão o sistema pode matá-lo e as notificações deixam de ser lidas.
 4. Crie uma macro:
-   - **Gatilho › Notificação › Notificação recebida**: escolha o **app do seu banco**. Se o app mandar outras notificações (promoções), filtre pelo texto, por exemplo *contém* `recebeu` (use a palavra que o seu banco usa: "recebeu", "Pix recebido"...).
+   - **Gatilho › Notificação › Notificação recebida**: escolha o **app do seu banco**. Se o app mandar outras notificações (promoções), filtre pelo texto, por exemplo *contém* `enviou um Pix` (no Banco do Brasil o corpo da notificação é "…enviou um Pix de R$ …"; o "Pix Recebido" é só o título). Se o seu texto for diferente, ajuste o filtro e confira a aba **Notificacoes**.
    - **Ação › Conectividade › Requisição HTTP**:
      - Método: **POST**
      - URL: `URL_DO_APPS_SCRIPT?action=notificacao&token=SEU_TOKEN`
@@ -62,11 +74,11 @@ Deve responder `{"ok":true,"resultado":"..."}`, e a linha aparece na aba **Notif
 
 ## Regras e limites
 
-- Cada pedido soma de **0 a 9 centavos** para ter valor único entre os pedidos pendentes. O cliente vê o valor exato na tela.
+- O valor é o **total exato** do pedido; quem diferencia pedidos de mesmo valor é o nome do pagador.
 - O pedido aguarda **30 min**; depois disso a tela mostra "expirado". Por mais **10 min** o valor continua reservado e ainda é aceito, para quem pagou na última hora. Esses tempos ficam no topo do `Code.gs`.
 - Até **40 pedidos** aguardando ao mesmo tempo; passando disso o site pede para tentar em alguns minutos.
-- Notificações como "Você enviou/pagou..." são ignoradas. Valem textos com "recebeu", "recebido", "te enviou", "te transferiu".
-- O script só confirma que **entrou um Pix com aquele valor**, não **quem** pagou. Se duas pessoas pagarem o mesmo valor ao mesmo tempo, o valor único evita a confusão.
+- Notificações como "Você enviou/pagou..." são ignoradas. Valem textos com "recebeu", "recebido", "te enviou", "te transferiu" e "...enviou um Pix... para sua conta".
+- O banco precisa mostrar o **nome do pagador** na notificação (o BB mostra). Se o seu mostrar só o valor, use `EXIGIR_NOME = false` ou confirme manualmente.
 - O celular precisa estar **ligado, com internet e com o MacroDroid ativo**. Se estiver desligado, o pedido fica `pendente`: confira o extrato e marque `pago` à mão na planilha (o cliente também pode mandar o comprovante pelo WhatsApp).
 - Cota gratuita do Google: cada consulta da tela do cliente é uma execução do script. Dezenas de pedidos por dia cabem folgado.
 - Para quem tem **dúvida de fraude**: confira na planilha se o valor pago bate com os itens antes de entregar. Com `PRODUTOS_URL` configurada o valor é calculado no servidor, não pelo navegador.
