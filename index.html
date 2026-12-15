@@ -176,8 +176,61 @@
     .cat.ativa .cat-img { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
     .cat.ativa .cat-img svg { transform: scale(1.08); }
 
+    /* Categorias fixas no topo (aparecem quando o menu sai da tela) */
+    .cats-fixo {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 38;
+      padding-top: var(--safe-t);
+      background: rgba(14, 14, 16, .86);
+      -webkit-backdrop-filter: blur(14px) saturate(1.4);
+      backdrop-filter: blur(14px) saturate(1.4);
+      border-bottom: 1px solid var(--line);
+      transform: translateY(-110%);
+      transition: transform .28s cubic-bezier(.2, .8, .2, 1);
+      visibility: hidden;
+    }
+    .cats-fixo.on { transform: none; visibility: visible; }
+    .cats-fixo-in {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 10px 18px;
+      scrollbar-width: none;
+    }
+    .cats-fixo-in::-webkit-scrollbar { display: none; }
+    .pill {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 14px 0 5px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background .2s, border-color .2s, color .2s, transform .15s;
+    }
+    .pill:active { transform: scale(.95); }
+    .pill-ico {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .pill-ico svg { width: 17px; height: 17px; }
+    .pill.ativa { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .pill.ativa .pill-ico { background: rgba(0, 0, 0, .12); color: var(--accent-ink); }
+
     /* ---------- Produtos ---------- */
-    .secao { scroll-margin-top: 12px; }
+    .secao { scroll-margin-top: 70px; }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
@@ -759,6 +812,7 @@
       .saudacao { font-size: 28px; max-width: none; }
       .busca { max-width: 480px; }
       .cats { margin: 0 -24px; padding: 2px 24px 4px; }
+      .cats-fixo-in { padding: 10px 24px; }
       .painel {
         left: auto;
         width: 420px;
@@ -766,7 +820,7 @@
       }
     }
     @media (hover: hover) {
-      .cat:hover:not(.ativa) .cat-img, .btn-carrinho:hover:not(.cheio) { border-color: #3f3f46; }
+      .cat:hover:not(.ativa) .cat-img, .pill:hover:not(.ativa), .btn-carrinho:hover:not(.cheio) { border-color: #3f3f46; }
       .btn-mais:hover, .barra:hover, .btn:hover:not(:disabled):not(.sec) { filter: brightness(1.06); }
     }
   </style>
@@ -802,6 +856,9 @@
         <span class="sk sk-cat"></span><span class="sk sk-cat"></span><span class="sk sk-cat"></span><span class="sk sk-cat"></span>
       </nav>
     </div>
+    <nav class="cats-fixo" id="catsFixo" aria-label="Categorias (atalho)" aria-hidden="true">
+      <div class="cats-fixo-in" id="catsFixoIn"></div>
+    </nav>
     <main id="conteudo">
       <div class="sk sk-titulo"></div>
       <div class="sk sk-card"></div><div class="sk sk-card"></div><div class="sk sk-card"></div>
@@ -1573,8 +1630,10 @@
     function render(lista) {
       const main = document.getElementById("conteudo");
       const cats = document.getElementById("cats");
+      const fixo = document.getElementById("catsFixoIn");
       main.innerHTML = "";
       cats.innerHTML = "";
+      fixo.innerHTML = "";
 
       if (!lista.length) {
         main.appendChild(el("p", "vazio", "Nenhum produto cadastrado."));
@@ -1606,8 +1665,19 @@
         const c = el("span", "cat-img");
         c.innerHTML = iconeCategoria(cat);
         btn.append(c, el("span", "", cat));
-        btn.onclick = () => document.getElementById(id).scrollIntoView({ behavior: "smooth" });
+        btn.onclick = () => irPara(id);
         cats.appendChild(btn);
+
+        // Mesma categoria, em versão compacta, para a barra fixa
+        const pill = el("button", "pill" + (i === 0 ? " ativa" : ""));
+        pill.type = "button";
+        pill.tabIndex = -1;
+        pill.dataset.alvo = id;
+        const pi = el("span", "pill-ico");
+        pi.innerHTML = iconeCategoria(cat);
+        pill.append(pi, el("span", "", cat));
+        pill.onclick = () => irPara(id);
+        fixo.appendChild(pill);
         i++;
       });
 
@@ -1617,7 +1687,69 @@
       main.appendChild(nada);
 
       document.getElementById("blocoCats").hidden = grupos.size < 2;
+      document.getElementById("catsFixo").hidden = grupos.size < 2;
       observar();
+    }
+
+    // Depois de tocar numa categoria, ela fica marcada até o usuário rolar por conta própria
+    let travaAte = 0, travaY = null, categoriaAtual = null;
+    function irPara(id) {
+      marcarCategoria(id);
+      travaAte = Date.now() + 1000;
+      travaY = null;
+      setTimeout(() => { travaY = scrollY; }, 1050);
+      document.getElementById(id).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }
+
+    // Marca a categoria ativa nos dois menus e centraliza o item, sem rolar a página
+    function marcarCategoria(id) {
+      categoriaAtual = id;
+      document.querySelectorAll(".cat[data-alvo], .pill[data-alvo]").forEach(b => {
+        const ativa = b.dataset.alvo === id;
+        b.classList.toggle("ativa", ativa);
+        if (ativa) {
+          const trilho = b.parentElement;
+          trilho.scrollTo({ left: b.offsetLeft - (trilho.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
+        }
+      });
+    }
+
+    // Mostra a barra fixa quando o menu de categorias some por cima da tela
+    (function barraCategoriasFixa() {
+      const original = document.getElementById("cats");
+      const fixo = document.getElementById("catsFixo");
+      new IntersectionObserver(([e]) => {
+        const on = !e.isIntersecting && e.boundingClientRect.top < 0;
+        fixo.classList.toggle("on", on);
+        fixo.setAttribute("aria-hidden", on ? "false" : "true");
+        fixo.querySelectorAll(".pill").forEach(p => { p.tabIndex = on ? 0 : -1; });
+      }).observe(original);
+
+      let pendente = false;
+      addEventListener("scroll", () => {
+        if (pendente) return;
+        pendente = true;
+        requestAnimationFrame(() => { pendente = false; atualizarCategoriaAtiva(); });
+      }, { passive: true });
+    })();
+
+    // Categoria ativa = última seção que já chegou logo abaixo da barra fixa.
+    // No fim da página a última seção pode nem chegar lá: marca ela mesmo assim.
+    function atualizarCategoriaAtiva() {
+      if (Date.now() < travaAte) return;
+      if (travaY !== null) {
+        if (Math.abs(scrollY - travaY) < 40) return;
+        travaY = null;
+      }
+      const secoes = [...document.querySelectorAll(".secao:not([hidden])")];
+      if (!secoes.length) return;
+      let atual = secoes[0];
+      if (scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 4) {
+        atual = secoes[secoes.length - 1];
+      } else {
+        secoes.forEach(sec => { if (sec.getBoundingClientRect().top <= 110) atual = sec; });
+      }
+      if (atual.id !== categoriaAtual) marcarCategoria(atual.id);
     }
 
     // Busca por nome
@@ -1632,31 +1764,19 @@
           if (ok) visiveis++;
         });
         secao.hidden = visiveis === 0;
-        document.querySelector('.cat[data-alvo="' + secao.id + '"]')?.toggleAttribute("hidden", visiveis === 0);
+        document.querySelectorAll('[data-alvo="' + secao.id + '"]').forEach(b => b.toggleAttribute("hidden", visiveis === 0));
         if (visiveis) algum = true;
       });
       const nada = document.getElementById("semResultado");
       if (nada) nada.hidden = algum;
+      observar();
     }
     document.getElementById("busca").addEventListener("input", e => filtrar(e.target.value));
 
-    let observer;
     function observar() {
-      if (observer) observer.disconnect();
-      observer = new IntersectionObserver(entries => {
-        entries.forEach(e => {
-          if (!e.isIntersecting) return;
-          document.querySelectorAll(".cat").forEach(b => {
-            const ativa = b.dataset.alvo === e.target.id;
-            b.classList.toggle("ativa", ativa);
-            if (ativa) {   // centraliza o chip sem rolar a página
-              const cats = b.parentElement;
-              cats.scrollTo({ left: b.offsetLeft - (cats.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
-            }
-          });
-        });
-      }, { rootMargin: "-10px 0px -60% 0px" });
-      document.querySelectorAll(".secao").forEach(s => observer.observe(s));
+      categoriaAtual = null;
+      travaY = null;
+      atualizarCategoriaAtiva();
     }
 
     async function carregar() {

@@ -27,7 +27,7 @@ const LINHAS_LIDAS = 200;      // só os pedidos mais recentes são consultados
 
 const ABA_PEDIDOS = 'Pedidos';
 const ABA_LOG = 'Notificacoes';
-const COLS_PEDIDOS = ['Pedido', 'Criado em', 'Expira em', 'Valor (R$)', 'Itens', 'Status', 'Pago em', 'Pagador'];
+const COLS_PEDIDOS = ['Pedido', 'Criado em', 'Expira em', 'Valor (R$)', 'Itens', 'Status', 'Pago em', 'Pagador', 'Pago por (banco)'];
 const COLS_LOG = ['Recebido em', 'Texto da notificação', 'Resultado'];
 
 /** Rode uma vez no editor (▶ Executar) para criar as abas e autorizar o script. */
@@ -154,33 +154,54 @@ function conciliar_(texto) {
   const candidatos = mesmoValor
     .filter(function (l) { return !EXIGIR_NOME || nomeConfere_(l.pagador, texto); })
     .sort(function (a, b) { return a.criado - b.criado; });
+  const doBanco = nomePagadorNotificacao_(texto) || '(nome não encontrado no texto)';
   if (!candidatos.length) {
-    return 'valor bate com o(s) pedido(s) ' + mesmoValor.map(function (l) { return l.pedido; }).join(', ') +
-      ', mas o nome do pagador não confere — confira e marque como pago na planilha, se for o caso';
+    return 'valor bate com ' + mesmoValor.map(function (l) { return l.pedido + ' ("' + l.pagador + '")'; }).join(', ') +
+      ', mas o banco mostrou "' + doBanco + '" — confira e marque como pago na planilha, se for o caso';
   }
 
   const l = candidatos[0];
   lido.aba.getRange(l.linha, 6).setValue('pago');
   lido.aba.getRange(l.linha, 7).setValue(new Date());
-  return 'pedido ' + l.pedido + ' marcado como pago';
+  lido.aba.getRange(l.linha, 9).setValue(doBanco);
+  return 'pedido ' + l.pedido + ' marcado como pago ("' + l.pagador + '" = "' + doBanco + '")';
 }
 
-/** Palavras do nome sem acento/maiúsculas, ignorando "de", "da", iniciais soltas etc. */
-function tokens_(nome) {
+/** Palavras do nome sem acento/maiúsculas, sem "de", "da"... Com comIniciais, mantém letras soltas ("S"). */
+function palavras_(nome, comIniciais) {
   return String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^a-z0-9 ]/g, ' ').split(/\s+/)
-    .filter(function (t) { return t.length >= 2 && ['de', 'da', 'do', 'das', 'dos'].indexOf(t) < 0; });
+    .filter(function (t) {
+      return t && (comIniciais || t.length >= 2) && ['de', 'da', 'do', 'das', 'dos', 'e'].indexOf(t) < 0;
+    });
 }
 
-/** Todas as palavras do nome digitado precisam aparecer no nome do pagador da notificação. */
+function tokens_(nome) { return palavras_(nome, false); }
+
+/** Extrai o nome do pagador da notificação: o trecho antes do "CPF/CNPJ", sem a saudação. */
+function nomePagadorNotificacao_(texto) {
+  let nome = String(texto || '');
+  const corte = nome.search(/CPF|CNPJ/i); // "... THIAGO S FERREIRA, CPF ***.628.163-**"
+  if (corte > 0) nome = nome.slice(0, corte);
+  nome = nome.replace(/^[^!:]*[!:]\s*/, '');            // tira "Pix recebido:", "Que ótimo!" etc.
+  nome = nome.replace(/\b(enviou|te enviou|transferiu|pagou)\b[\s\S]*$/i, ''); // "Fulano enviou um Pix..."
+  return nome.replace(/^[\s,.;-]+|[\s,.;-]+$/g, '').trim();
+}
+
+/**
+ * O primeiro nome digitado precisa aparecer inteiro na notificação. Os demais podem aparecer
+ * inteiros ou só pela inicial (o banco costuma abreviar: "THIAGO S FERREIRA").
+ */
 function nomeConfere_(digitado, texto) {
   const procurados = tokens_(digitado);
   if (!procurados.length) return false;
-  const corte = texto.search(/CPF|CNPJ/i); // o nome vem antes do "CPF/CNPJ ***.628.163-**"
-  let nome = corte > 0 ? texto.slice(0, corte) : texto;
-  nome = nome.replace(/^[^!:]*[!:]\s*/, ''); // tira saudações como "Que ótimo!" antes do nome
-  const presentes = tokens_(nome);
-  return procurados.every(function (t) { return presentes.indexOf(t) >= 0; });
+  const presentes = palavras_(nomePagadorNotificacao_(texto), true);
+  const inteiros = presentes.filter(function (t) { return t.length >= 2; });
+  const iniciais = presentes.filter(function (t) { return t.length === 1; });
+  if (inteiros.indexOf(procurados[0]) < 0) return false;
+  return procurados.slice(1).every(function (t) {
+    return inteiros.indexOf(t) >= 0 || iniciais.indexOf(t.charAt(0)) >= 0;
+  });
 }
 
 /** "Você recebeu um Pix de R$ 1.234,56" -> 123456 */
@@ -210,6 +231,8 @@ function aba_(nome, cabecalho) {
     aba = ss.insertSheet(nome);
     aba.appendRow(cabecalho);
     aba.setFrozenRows(1);
+  } else if (aba.getLastColumn() < cabecalho.length) {
+    aba.getRange(1, 1, 1, cabecalho.length).setValues([cabecalho]); // planilha antiga: completa o cabeçalho
   }
   return aba;
 }
