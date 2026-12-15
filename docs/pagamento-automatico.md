@@ -18,9 +18,22 @@ O código Pix leva o número do pedido no `txid`, mas **o banco não repassa o `
 
 > Pix Recebido — *Que ótimo! Thiago S Ferreira, CPF/CNPJ \*\*\*.628.163-\*\* , enviou um Pix de R$ 7,00, da Instituição BCO SANTANDER (BRASI, para sua conta Corrente às 17:46.*
 
-Por isso o site pede o **nome de quem vai pagar** e o script confere **valor + nome** (sem acento, sem diferença de maiúsculas, ignorando "de/da/do"; basta o nome digitado estar contido no nome do pagador, então "Thiago Ferreira" casa com "Thiago S Ferreira"). Dois clientes com o mesmo valor ao mesmo tempo são separados pelo nome.
+Por isso o site pede o **nome de quem vai pagar** e o script confere **valor + nome**. A comparação ignora acentos, maiúsculas e "de/da/do". O banco costuma **abreviar** o nome do pagador (ex.: "THIAGO S FERREIRA"), então a regra é:
 
-Limitação: se **outra pessoa** pagar (ex.: a mãe paga o pedido do filho), o nome não bate e o pedido **não é confirmado sozinho**. A aba **Notificacoes** mostra "valor bate com o(s) pedido(s) ..., mas o nome do pagador não confere": confira e marque `pago` na planilha. Se preferir confirmar só pelo valor, mude `EXIGIR_NOME` para `false` no `Code.gs`; mas então qualquer Pix de mesmo valor, de qualquer pessoa, confirma o pedido mais antigo com aquele valor.
+- o **primeiro nome** digitado precisa aparecer inteiro na notificação;
+- os **outros nomes** podem aparecer inteiros **ou só pela inicial**.
+
+| Digitado no site | Notificação do banco | Confere? |
+|---|---|---|
+| Thiago Ferreira | THIAGO S FERREIRA | sim |
+| Thiago Santos Ferreira | THIAGO S FERREIRA | sim ("Santos" = "S") |
+| Thiago Ferreira | THIAGO S F SANTOS | sim ("Ferreira" = "F") |
+| Tiago Ferreira | THIAGO S FERREIRA | não (primeiro nome diferente) |
+| Maria Silva | MARIA C SOUZA | não |
+
+Dois clientes com o mesmo valor ao mesmo tempo são separados pelo nome. Quando confirma, o script grava na coluna **Pago por (banco)** o nome como o banco mostrou.
+
+Limitação: se **outra pessoa** pagar (ex.: a mãe paga o pedido do filho), o nome não bate e o pedido **não é confirmado sozinho**. A aba **Notificacoes** mostra, na coluna de resultado, os dois nomes lado a lado, ex.: `valor bate com PK7M2Q ("Thiago Ferreira"), mas o banco mostrou "JOAO P SILVA"`: confira e marque `pago` na planilha. Se preferir confirmar só pelo valor, mude `EXIGIR_NOME` para `false` no `Code.gs`; mas então qualquer Pix de mesmo valor, de qualquer pessoa, confirma o pedido mais antigo com aquele valor.
 
 ## 1. Planilha e script (≈10 min)
 
@@ -39,7 +52,7 @@ Limitação: se **outra pessoa** pagar (ex.: a mãe paga o pedido do filho), o n
    Copie a **URL do app da Web** (termina em `/exec`).
 6. No `index.html`, cole essa URL em `const API_URL = "...";` e publique o site.
 
-> Se você já tinha criado a aba **Pedidos** antes desta versão, apague a aba (ela é recriada) para que a coluna **Pagador** apareça.
+> Se a aba **Pedidos** já existia, as colunas novas (**Pagador**, **Pago por (banco)**) são acrescentadas ao cabeçalho sozinhas no próximo pedido; não precisa apagar nada.
 
 > Sempre que alterar o `Code.gs`, faça **Implantar › Gerenciar implantações › ✏️ › Versão: Nova versão › Implantar**. Sem isso a URL continua rodando o código antigo.
 
