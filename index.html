@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0e0e10">
+  <meta name="theme-color" content="#0c0c0e">
   <title>Rhuan Lanches</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,14 +12,15 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg: #0e0e10;
-      --surface: #18181b;
-      --surface-2: #222226;
-      --line: #2a2a2f;
+      --bg: #0c0c0e;
+      --surface: #17171a;
+      --surface-2: #212125;
+      --line: #26262b;
       --text: #f4f4f5;
-      --muted: #a1a1aa;
-      --accent: #ff6b1a;
-      --accent-ink: #1a0b00;
+      --muted: #9b9ba3;
+      --accent: #ffc928;        /* amarelo */
+      --accent-ink: #191300;    /* texto sobre o amarelo */
+      --accent-soft: rgba(255, 201, 40, .14);
       --ok: #22c55e;
       --zap: #1fa855;
       --erro: #f87171;
@@ -41,30 +42,33 @@
     svg { display: block; }
     [hidden] { display: none !important; }
 
-    .app { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+    .app { max-width: 1100px; margin: 0 auto; padding: 0 18px; }
 
     /* ---------- Topo ---------- */
     .topo {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
-      padding: calc(20px + var(--safe-t)) 0 12px;
+      padding: calc(18px + var(--safe-t)) 0 4px;
     }
     .marca {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      letter-spacing: 3px;
+      letter-spacing: 2.5px;
       text-transform: uppercase;
       color: var(--accent);
+      margin-bottom: 10px;
     }
-    .saudacao { font-size: 24px; font-weight: 800; line-height: 1.2; margin-top: 6px; }
+    .ola { font-size: 14px; color: var(--muted); }
+    .saudacao { font-size: 22px; font-weight: 700; line-height: 1.25; margin-top: 4px; max-width: 15ch; }
     .btn-carrinho {
       position: relative;
       flex-shrink: 0;
-      width: 52px;
-      height: 52px;
-      border-radius: 16px;
+      width: 44px;
+      height: 44px;
+      margin-top: 2px;
+      border-radius: 50%;
       background: var(--surface);
       border: 1px solid var(--line);
       color: var(--text);
@@ -72,45 +76,43 @@
       place-items: center;
       transition: background .2s, border-color .2s, color .2s;
     }
-    .btn-carrinho svg { width: 24px; height: 24px; }
+    .btn-carrinho svg { width: 20px; height: 20px; }
     .btn-carrinho.cheio { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-    .btn-carrinho .badge {
+    .badge {
       position: absolute;
-      top: -6px;
-      right: -6px;
+      top: -4px;
+      right: -4px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
       border: 2px solid var(--bg);
       background: var(--text);
       color: var(--bg);
-    }
-    .badge {
-      min-width: 22px;
-      height: 22px;
-      padding: 0 6px;
-      border-radius: 999px;
-      font-size: 12px;
+      font-size: 10px;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    .badge:empty, .badge[data-n="0"] { display: none; }
+    .badge[data-n="0"] { display: none; }
 
     /* Busca */
     .busca {
       display: flex;
       align-items: center;
       gap: 10px;
-      height: 52px;
+      height: 46px;
       padding: 0 14px;
-      margin: 8px 0 0;
+      margin: 18px 0 4px;
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 16px;
+      border-radius: 14px;
       color: var(--muted);
       transition: border-color .2s;
     }
     .busca:focus-within { border-color: var(--accent); }
-    .busca svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .busca svg { width: 18px; height: 18px; flex-shrink: 0; }
     .busca input {
       flex: 1;
       min-width: 0;
@@ -122,93 +124,93 @@
       font-family: inherit;
       font-size: 16px;          /* 16px evita o zoom automático do iPhone */
     }
-    .busca input::placeholder { color: var(--muted); }
+    .busca input::placeholder { color: var(--muted); font-size: 14px; }
     .busca input::-webkit-search-cancel-button { filter: invert(1); }
+
+    /* Títulos de seção */
+    .titulo-secao {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 22px 0 12px;
+    }
+    .titulo-secao h2 { font-size: 16px; font-weight: 700; }
+    .titulo-secao span { font-size: 12px; font-weight: 600; color: var(--accent); }
 
     /* Categorias */
     .cats {
-      position: sticky;
-      top: 0;
-      z-index: 20;
       display: flex;
-      gap: 8px;
+      gap: 12px;
       overflow-x: auto;
-      padding: 12px 16px;
-      margin: 0 -16px;
-      background: rgba(14, 14, 16, .92);
-      -webkit-backdrop-filter: blur(12px);
-      backdrop-filter: blur(12px);
+      padding: 2px 18px 4px;
+      margin: 0 -18px;
       scrollbar-width: none;
     }
     .cats::-webkit-scrollbar { display: none; }
     .cat {
       flex: 0 0 auto;
+      width: 64px;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 8px;
-      height: 46px;
-      padding: 0 18px 0 6px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      color: var(--text);
-      font-size: 15px;
-      font-weight: 600;
-      white-space: nowrap;
-      transition: background .2s, color .2s, border-color .2s;
+      gap: 7px;
+      background: none;
+      border: 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
     }
-    .cat.sem-img { padding-left: 18px; }
     .cat-img {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: var(--tile);
-      padding: 4px;
-      overflow: hidden;
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      padding: 6px;
+      display: grid;
+      place-items: center;
+      transition: border-color .2s, background .2s;
     }
-    .cat-img img { width: 100%; height: 100%; object-fit: contain; }
-    .cat.ativa { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .cat-img img { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; background: var(--tile); }
+    .cat-img b { font-size: 20px; font-weight: 700; color: var(--text); }
+    .cat span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cat.ativa { color: var(--text); font-weight: 600; }
+    .cat.ativa .cat-img { border-color: var(--accent); background: var(--accent-soft); }
 
     /* ---------- Produtos ---------- */
-    .secao { padding-top: 12px; margin-bottom: 20px; scroll-margin-top: 70px; }
-    .secao h2 { font-size: 19px; font-weight: 800; margin-bottom: 12px; }
+    .secao { scroll-margin-top: 12px; }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+      gap: 10px;
     }
     .card {
       display: flex;
-      gap: 14px;
-      padding: 12px;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 18px;
+      border-radius: 16px;
       transition: border-color .2s, background-color .2s;
     }
-    .card.no-carrinho { border-color: rgba(255, 107, 26, .6); background-color: #1f1712; }
+    .card.no-carrinho { border-color: rgba(255, 201, 40, .45); background-color: #1c1a12; }
     .card-img {
-      flex: 0 0 100px;
-      height: 100px;
-      border-radius: 14px;
+      flex: 0 0 76px;
+      height: 76px;
+      border-radius: 12px;
       background: var(--tile);
-      padding: 8px;
+      padding: 6px;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
     }
     .card-img img { width: 100%; height: 100%; object-fit: contain; }
-    .card-info {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
-    }
+    .card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
     .card-nome {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 600;
       line-height: 1.3;
       overflow-wrap: anywhere;
@@ -217,121 +219,102 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .card-desc {
-      font-size: 13px;
+    .card-desc, .card-cat {
+      font-size: 12px;
       color: var(--muted);
       line-height: 1.4;
-      margin-top: 4px;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .card-rodape { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .card-preco { font-size: 18px; font-weight: 800; white-space: nowrap; }
+    .card-rodape { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+    .card-preco { font-size: 15px; font-weight: 700; white-space: nowrap; }
 
     .btn-mais {
-      width: 46px;
-      height: 46px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       border: 0;
       background: var(--accent);
       color: var(--accent-ink);
       display: grid;
       place-items: center;
-      box-shadow: 0 6px 16px rgba(255, 107, 26, .3);
       transition: transform .1s;
     }
-    .btn-mais svg { width: 22px; height: 22px; }
-    .btn-mais:active, .qtd button:active { transform: scale(.9); }
+    .btn-mais svg { width: 18px; height: 18px; }
+    .btn-mais:active, .qtd button:active { transform: scale(.88); }
 
     .qtd {
       display: flex;
       align-items: center;
-      height: 46px;
+      gap: 2px;
+      height: 34px;
+      padding: 0 2px;
       border-radius: 999px;
       background: var(--accent);
       color: var(--accent-ink);
     }
     .qtd button {
-      width: 46px;
-      height: 46px;
+      width: 30px;
+      height: 30px;
       border: 0;
+      border-radius: 50%;
       background: none;
       color: inherit;
       display: grid;
       place-items: center;
     }
-    .qtd button svg { width: 20px; height: 20px; }
-    .qtd span { min-width: 22px; text-align: center; font-size: 17px; font-weight: 800; }
-    .qtd.sutil { height: 42px; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
-    .qtd.sutil button { width: 42px; height: 40px; }
+    .qtd button svg { width: 16px; height: 16px; }
+    .qtd span { min-width: 18px; text-align: center; font-size: 14px; font-weight: 800; }
+    .qtd.sutil { background: none; color: var(--text); gap: 6px; padding: 0; }
+    .qtd.sutil button { width: 30px; height: 30px; background: var(--surface-2); border: 1px solid var(--line); }
 
-    .vazio { color: var(--muted); font-size: 15px; line-height: 1.55; padding: 32px 8px; text-align: center; }
+    .vazio { color: var(--muted); font-size: 14px; line-height: 1.55; padding: 32px 8px; text-align: center; }
 
-    /* ---------- Barra do carrinho ---------- */
-    body.tem-barra { padding-bottom: calc(104px + var(--safe-b)); }
+    /* ---------- Barra do carrinho (como o "View Cart") ---------- */
+    body.tem-barra { padding-bottom: calc(92px + var(--safe-b)); }
     body.tem-barra::after {          /* esmaece o conteúdo atrás da barra */
       content: "";
       position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
-      height: calc(96px + var(--safe-b));
-      background: linear-gradient(rgba(14, 14, 16, 0), var(--bg) 55%);
+      height: calc(84px + var(--safe-b));
+      background: linear-gradient(rgba(12, 12, 14, 0), var(--bg) 50%);
       pointer-events: none;
       z-index: 39;
     }
     .barra {
       position: fixed;
-      left: 12px;
-      right: 12px;
+      left: 16px;
+      right: 16px;
       bottom: calc(14px + var(--safe-b));
-      max-width: 560px;
+      max-width: 520px;
       margin: 0 auto;
-      height: 66px;
-      padding: 0 18px 0 12px;
+      height: 54px;
+      padding: 0 18px;
       border: 0;
-      border-radius: 20px;
+      border-radius: 16px;
       background: var(--accent);
       color: var(--accent-ink);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      font-size: 16px;
-      font-weight: 800;
-      box-shadow: 0 12px 30px rgba(255, 107, 26, .35), 0 2px 8px rgba(0, 0, 0, .5);
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 10px 26px rgba(255, 201, 40, .22), 0 2px 8px rgba(0, 0, 0, .5);
       transform: translateY(calc(100% + 40px));
       transition: transform .35s cubic-bezier(.2, .9, .3, 1.15);
       z-index: 40;
     }
     .barra.show { transform: none; }
     .barra.pulo { animation: pulo .35s ease; }
-    @keyframes pulo { 40% { transform: scale(1.04); } }
-    .barra-esq, .barra-dir { display: flex; align-items: center; gap: 12px; }
-    .barra-dir { gap: 4px; }
-    .barra-dir svg { width: 20px; height: 20px; }
-    .barra-ico {
-      position: relative;
-      width: 44px;
-      height: 44px;
-      border-radius: 14px;
-      background: rgba(0, 0, 0, .15);
-      display: grid;
-      place-items: center;
-    }
-    .barra-ico svg { width: 22px; height: 22px; }
-    .barra-ico .badge {
-      position: absolute;
-      top: -7px;
-      right: -7px;
-      background: var(--bg);
-      color: #fff;
-      border: 2px solid var(--accent);
-    }
+    @keyframes pulo { 40% { transform: scale(1.03); } }
+    .barra-dir { font-size: 14px; font-weight: 600; white-space: nowrap; }
 
-    /* ---------- Painel (carrinho / pagamento) ---------- */
+    /* ---------- Painel (telas de carrinho / pagamento) ---------- */
     .fundo {
       position: fixed;
       inset: 0;
@@ -344,44 +327,26 @@
     .fundo.show { opacity: 1; pointer-events: auto; }
     .painel {
       position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 94vh;
-      height: 94dvh;
+      inset: 0;
       background: var(--bg);
-      border-top: 1px solid var(--line);
-      border-radius: 26px 26px 0 0;
       display: flex;
       flex-direction: column;
-      transform: translateY(100%);
-      transition: transform .32s cubic-bezier(.2, .8, .2, 1);
+      transform: translateX(100%);
+      transition: transform .3s cubic-bezier(.2, .8, .2, 1);
       z-index: 70;
     }
     .painel.show { transform: none; }
-    .painel::before {
-      content: "";
-      position: absolute;
-      top: 8px;
-      left: 50%;
-      width: 42px;
-      height: 5px;
-      border-radius: 3px;
-      background: #3a3a40;
-      transform: translateX(-50%);
-    }
     .painel-topo {
-      display: flex;
+      display: grid;
+      grid-template-columns: 40px 1fr 40px;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 24px 20px 12px;
+      gap: 8px;
+      padding: calc(12px + var(--safe-t)) 16px 12px;
     }
-    .painel-topo h2 { font-size: 21px; font-weight: 800; }
-    .fechar {
-      flex-shrink: 0;
-      width: 44px;
-      height: 44px;
+    .painel-topo h2 { font-size: 16px; font-weight: 700; text-align: center; }
+    .voltar {
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       background: var(--surface);
       border: 1px solid var(--line);
@@ -389,235 +354,245 @@
       display: grid;
       place-items: center;
     }
-    .fechar svg { width: 20px; height: 20px; }
-    .painel-corpo { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 16px; }
+    .voltar svg { width: 18px; height: 18px; }
+    .painel-corpo { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px 16px; }
     .painel-rodape {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      padding: 14px 20px calc(14px + var(--safe-b));
+      gap: 8px;
+      padding: 12px 18px calc(12px + var(--safe-b));
       border-top: 1px solid var(--line);
       background: var(--bg);
     }
     .painel-rodape:empty { display: none; }
 
-    /* Botões grandes */
+    /* Botões */
     .btn {
       width: 100%;
-      min-height: 56px;
+      min-height: 50px;
       padding: 0 18px;
-      border-radius: 16px;
+      border-radius: 14px;
       border: 1px solid var(--accent);
       background: var(--accent);
       color: var(--accent-ink);
-      font-size: 17px;
-      font-weight: 800;
+      font-size: 15px;
+      font-weight: 700;
       text-align: center;
       text-decoration: none;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 8px;
       transition: transform .1s, opacity .2s;
     }
-    .btn svg { width: 20px; height: 20px; }
+    .btn svg { width: 18px; height: 18px; }
     .btn:active { transform: scale(.98); }
     .btn:disabled { opacity: .35; cursor: default; transform: none; }
-    .btn.sec { background: transparent; color: var(--text); border-color: var(--line); font-weight: 700; }
+    .btn.sec { background: transparent; color: var(--text); border-color: var(--line); font-weight: 600; }
     .btn.zap { background: var(--zap); border-color: var(--zap); color: #fff; }
     .btn-link {
-      min-height: 44px;
+      min-height: 40px;
       padding: 0 12px;
       align-self: center;
       background: none;
       border: 0;
       color: var(--muted);
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 500;
-      text-decoration: underline;
-      text-underline-offset: 3px;
     }
 
-    /* Itens do carrinho */
+    .bloco {
+      padding: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+    .rotulo { font-size: 12px; color: var(--muted); }
+
+    /* Seu pedido */
+    .pagador { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .pagador-ico {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+    }
+    .pagador-ico svg { width: 18px; height: 18px; }
+    .pagador-info { flex: 1; min-width: 0; }
+    .pagador b { display: block; font-size: 14px; font-weight: 600; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pagador button {
+      align-self: flex-start;
+      min-height: 32px;
+      padding: 0 4px;
+      background: none;
+      border: 0;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+    }
     .item {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 16px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
     }
+    .item:last-of-type { border-bottom: 0; }
     .item-img {
-      flex: 0 0 64px;
-      height: 64px;
-      border-radius: 12px;
+      flex: 0 0 52px;
+      height: 52px;
+      border-radius: 50%;
       background: var(--tile);
       padding: 6px;
+      overflow: hidden;
     }
     .item-img img { width: 100%; height: 100%; object-fit: contain; }
     .item-info { flex: 1; min-width: 0; }
-    .item-nome { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-    .item-preco { font-size: 13px; color: var(--muted); margin-top: 3px; }
-    .item-sub { font-size: 15px; font-weight: 800; margin-top: 4px; }
-
-    .pagador {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 6px 12px 14px;
-      margin-top: 6px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-    }
-    .pagador-ico, .passo-ico {
-      flex-shrink: 0;
-      display: grid;
-      place-items: center;
-      background: rgba(255, 107, 26, .14);
-      color: var(--accent);
-    }
-    .pagador-ico { width: 42px; height: 42px; border-radius: 50%; }
-    .pagador-ico svg { width: 20px; height: 20px; }
-    .pagador-info { flex: 1; min-width: 0; }
-    .pagador small { display: block; font-size: 12px; color: var(--muted); }
-    .pagador b { display: block; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .pagador button {
-      min-height: 44px;
-      padding: 0 12px;
-      background: none;
-      border: 0;
-      color: var(--accent);
-      font-size: 15px;
-      font-weight: 700;
-    }
-
-    .total { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; color: var(--muted); }
-    .total strong { font-size: 24px; font-weight: 800; color: var(--text); }
+    .item-nome { font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+    .item-preco { font-size: 13px; font-weight: 700; color: var(--accent); margin-top: 4px; }
+    .resumo { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+    .linha { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); }
+    .linha b { color: var(--text); font-weight: 600; }
+    .linha.total { padding-top: 10px; border-top: 1px solid var(--line); color: var(--text); font-weight: 700; font-size: 16px; }
+    .linha.total b { font-size: 18px; font-weight: 800; }
+    .total-pagar { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 2px 4px; }
+    .total-pagar span { font-size: 14px; color: var(--muted); }
+    .total-pagar strong { font-size: 20px; font-weight: 800; }
 
     /* Passo do nome */
-    .passo { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; }
-    .passo-ico { width: 64px; height: 64px; border-radius: 20px; }
-    .passo-ico svg { width: 30px; height: 30px; }
-    .passo h3 { font-size: 23px; font-weight: 800; line-height: 1.25; }
-    .passo p { font-size: 15px; color: var(--muted); line-height: 1.55; }
+    .passo { display: flex; flex-direction: column; gap: 14px; padding-top: 8px; }
+    .passo-ico {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+    }
+    .passo-ico svg { width: 24px; height: 24px; }
+    .passo h3 { font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .passo p { font-size: 14px; color: var(--muted); line-height: 1.55; }
     .passo p b { color: var(--text); font-weight: 600; }
     .campo { display: flex; flex-direction: column; gap: 8px; }
-    .campo label { font-size: 14px; font-weight: 600; }
+    .campo label { font-size: 13px; font-weight: 600; }
     .campo input {
-      height: 58px;
-      padding: 0 16px;
+      height: 50px;
+      padding: 0 14px;
       background: var(--surface);
       border: 1.5px solid var(--line);
-      border-radius: 16px;
+      border-radius: 14px;
       color: var(--text);
       font-family: inherit;
-      font-size: 17px;
+      font-size: 16px;
       outline: none;
       transition: border-color .2s;
     }
-    .campo input::placeholder { color: #6b6b73; }
+    .campo input::placeholder { color: #66666e; }
     .campo input:focus { border-color: var(--accent); }
-    .campo small { font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .campo small { font-size: 12px; color: var(--muted); line-height: 1.45; }
     .campo.erro input { border-color: var(--erro); }
     .campo.erro small { color: var(--erro); }
-    .dica {
-      display: flex;
-      gap: 10px;
-      padding: 12px 14px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
-    .dica svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--accent); margin-top: 1px; }
+    .dica { display: flex; gap: 10px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .dica svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--accent); margin-top: 1px; }
 
     /* Pagamento */
-    .pg { display: flex; flex-direction: column; gap: 16px; padding: 4px 0 8px; }
-    .pg-valor {
-      text-align: center;
-      padding: 18px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 18px;
+    .pg { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 8px; }
+    .pg-valor { text-align: center; }
+    .pg-valor small { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .pg-valor strong { font-size: 30px; font-weight: 800; }
+
+    /* Linha do tempo (como o "Track Your Order") */
+    .etapas { list-style: none; display: flex; flex-direction: column; }
+    .etapa { position: relative; display: flex; gap: 12px; padding-bottom: 16px; }
+    .etapa:last-child { padding-bottom: 0; }
+    .etapa:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      left: 10px;
+      top: 24px;
+      bottom: 2px;
+      width: 2px;
+      background: var(--line);
     }
-    .pg-valor small { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
-    .pg-valor strong { font-size: 34px; font-weight: 800; }
+    .etapa.feita:not(:last-child)::before { background: var(--accent); }
+    .etapa-ponto {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--line);
+      background: var(--bg);
+      display: grid;
+      place-items: center;
+      color: var(--accent-ink);
+    }
+    .etapa-ponto svg { width: 12px; height: 12px; }
+    .etapa.feita .etapa-ponto { background: var(--accent); border-color: var(--accent); }
+    .etapa.atual .etapa-ponto { border-color: var(--accent); }
+    .etapa.atual .etapa-ponto::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulsa 1.2s ease-in-out infinite;
+    }
+    @keyframes pulsa { 50% { opacity: .2; } }
+    .etapa-txt { display: flex; flex-direction: column; gap: 2px; padding-top: 1px; }
+    .etapa-txt b { font-size: 14px; font-weight: 600; }
+    .etapa-txt small { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .etapa:not(.feita):not(.atual) .etapa-txt b { color: var(--muted); font-weight: 500; }
+
     .pg-qr {
-      width: 236px;
+      width: 210px;
       max-width: 100%;
       margin: 0 auto;
-      padding: 14px;
+      padding: 12px;
       background: #fff;
-      border-radius: 20px;
+      border-radius: 16px;
     }
     .pg-qr svg { width: 100%; height: auto; }
-    .pg-label { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .pg-label { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
     .pg-codigo {
       width: 100%;
-      padding: 12px 14px;
+      padding: 12px;
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 14px;
+      border-radius: 12px;
       color: var(--text);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
+      font-size: 11px;
       line-height: 1.5;
       resize: none;
       word-break: break-all;
     }
-    .pg-passos { font-size: 14px; color: var(--muted); line-height: 1.75; padding-left: 20px; }
-    .pg-resumo {
-      font-size: 14px;
-      color: var(--muted);
-      line-height: 1.75;
-      padding: 14px 16px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-    }
+    .pg-passos { font-size: 13px; color: var(--muted); line-height: 1.7; padding-left: 18px; }
+    .pg-resumo { font-size: 13px; color: var(--muted); line-height: 1.75; }
     .pg-resumo b { color: var(--text); font-weight: 600; }
-    .pg-nota { font-size: 13px; color: var(--muted); text-align: center; line-height: 1.5; }
-    .pg-status {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 13px 14px;
-      background: rgba(34, 197, 94, .08);
-      border: 1px solid rgba(34, 197, 94, .3);
-      border-radius: 14px;
-      font-size: 14px;
-      line-height: 1.4;
-    }
-    .pg-status .ponto {
-      flex-shrink: 0;
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--ok);
-      animation: pulsa 1.2s ease-in-out infinite;
-    }
-    @keyframes pulsa { 50% { opacity: .25; } }
-    .pg-ok { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 0 8px; text-align: center; }
+    .pg-nota { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; }
+
+    /* Pedido confirmado */
+    .pg-ok { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 0 6px; text-align: center; }
     .pg-check {
-      width: 92px;
-      height: 92px;
+      width: 76px;
+      height: 76px;
       border-radius: 50%;
       background: var(--ok);
       color: #06210f;
       display: grid;
       place-items: center;
-      box-shadow: 0 0 0 12px rgba(34, 197, 94, .14);
-      margin-bottom: 8px;
+      box-shadow: 0 0 0 10px rgba(34, 197, 94, .14);
+      margin-bottom: 12px;
     }
-    .pg-check svg { width: 44px; height: 44px; }
-    .pg-ok strong { font-size: 25px; font-weight: 800; }
-    .pg-ok span { font-size: 15px; color: var(--muted); }
+    .pg-check svg { width: 36px; height: 36px; }
+    .pg-ok strong { font-size: 22px; font-weight: 800; }
+    .pg-ok span { font-size: 14px; color: var(--muted); }
+    .detalhes { display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
 
     /* Toast */
     .toast {
@@ -625,11 +600,11 @@
       left: 50%;
       bottom: calc(24px + var(--safe-b));
       max-width: calc(100% - 32px);
-      padding: 13px 18px;
-      border-radius: 14px;
+      padding: 11px 16px;
+      border-radius: 12px;
       background: #fff;
       color: #111;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       text-align: center;
       box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
@@ -640,7 +615,7 @@
       z-index: 80;
     }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
-    body.tem-barra .toast { bottom: calc(96px + var(--safe-b)); }
+    body.tem-barra .toast { bottom: calc(84px + var(--safe-b)); }
     body.painel-aberto .toast { top: calc(16px + var(--safe-t)); bottom: auto; transform: translate(-50%, -16px); }
     body.painel-aberto .toast.show { transform: translate(-50%, 0); }
 
@@ -648,25 +623,18 @@
     @media (min-width: 761px) {
       .app { padding: 0 24px; }
       .topo { padding-top: 32px; }
-      .saudacao { font-size: 30px; }
-      .busca { max-width: 520px; }
-      .cats { margin: 0 -24px; padding: 14px 24px; }
+      .saudacao { font-size: 28px; max-width: none; }
+      .busca { max-width: 480px; }
+      .cats { margin: 0 -24px; padding: 2px 24px 4px; }
       .painel {
-        top: 0;
         left: auto;
-        width: 440px;
-        height: 100%;
-        border-top: 0;
+        width: 420px;
         border-left: 1px solid var(--line);
-        border-radius: 0;
-        transform: translateX(100%);
       }
-      .painel::before { display: none; }
-      .painel-topo { padding-top: 20px; }
     }
     @media (hover: hover) {
-      .cat:hover:not(.ativa), .btn-carrinho:hover:not(.cheio) { border-color: #3f3f46; }
-      .btn-mais:hover, .btn:hover:not(:disabled):not(.sec) { filter: brightness(1.08); }
+      .cat:hover:not(.ativa) .cat-img, .btn-carrinho:hover:not(.cheio) { border-color: #3f3f46; }
+      .btn-mais:hover, .barra:hover, .btn:hover:not(:disabled):not(.sec) { filter: brightness(1.06); }
     }
   </style>
 </head>
@@ -676,7 +644,8 @@
     <header class="topo">
       <div>
         <div class="marca" id="titulo">Rhuan Lanches</div>
-        <h1 class="saudacao" id="saudacao">O que vai ser hoje?</h1>
+        <p class="ola" id="ola">Olá! 👋</p>
+        <h1 class="saudacao">O que vai ser hoje?</h1>
       </div>
       <button class="btn-carrinho" id="btnCarrinho" type="button" aria-label="Abrir carrinho">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
@@ -689,31 +658,26 @@
       <input id="busca" type="search" placeholder="Buscar produtos" autocomplete="off" aria-label="Buscar produtos">
     </label>
 
-    <nav class="cats" id="cats" aria-label="Categorias"></nav>
+    <div id="blocoCats">
+      <div class="titulo-secao"><h2>Categorias</h2></div>
+      <nav class="cats" id="cats" aria-label="Categorias"></nav>
+    </div>
     <main id="conteudo"></main>
   </div>
 
   <button class="barra" id="barra" type="button">
-    <span class="barra-esq">
-      <span class="barra-ico">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
-        <span class="badge" id="barraQtd" data-n="0"></span>
-      </span>
-      <span id="barraRotulo">Ver carrinho</span>
-    </span>
-    <span class="barra-dir">
-      <span id="barraTotal">R$ 0,00</span>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-    </span>
+    <span id="barraRotulo">Ver carrinho</span>
+    <span class="barra-dir" id="barraInfo"></span>
   </button>
 
   <div class="fundo" id="fundo"></div>
   <aside class="painel" id="painel" aria-hidden="true" role="dialog" aria-labelledby="painelTitulo">
     <div class="painel-topo">
-      <h2 id="painelTitulo">Seu carrinho</h2>
-      <button class="fechar" id="fechar" type="button" aria-label="Fechar">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      <button class="voltar" id="fechar" type="button" aria-label="Voltar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
       </button>
+      <h2 id="painelTitulo">Seu pedido</h2>
+      <span></span>
     </div>
     <div class="painel-corpo" id="painelCorpo"></div>
     <div class="painel-rodape" id="painelRodape"></div>
@@ -757,6 +721,7 @@
       pessoa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
       info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
       check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+      recibo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>',
       copiar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>'
     };
     const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -802,7 +767,7 @@
       const info = el("div", "card-info");
       const topo = el("div");
       topo.appendChild(el("h3", "card-nome", p.nome || ""));
-      if (p.descricao) topo.appendChild(el("p", "card-desc", p.descricao));
+      topo.appendChild(el("p", "card-desc", p.descricao || (p.categoria || SEM_CATEGORIA).trim()));
 
       const rodape = el("div", "card-rodape");
       rodape.appendChild(el("div", "card-preco", moeda.format(Number(p.preco) || 0)));
@@ -890,16 +855,14 @@
     function atualizarTudo() {
       document.querySelectorAll(".card-acoes").forEach(desenharAcoes);
       const n = qtdCarrinho();
-      for (const id of ["barraQtd", "icoQtd"]) {
-        const b = document.getElementById(id);
-        b.textContent = n;
-        b.dataset.n = n;
-      }
+      const ico = document.getElementById("icoQtd");
+      ico.textContent = n;
+      ico.dataset.n = n;
       document.getElementById("btnCarrinho").classList.toggle("cheio", n > 0);
-      document.getElementById("barraTotal").textContent = moeda.format(totalCarrinho());
       const emPagamento = pag && (pag.status === "aguardando" || pag.status === "manual");
-      document.getElementById("barraRotulo").textContent =
-        emPagamento ? "Ver pagamento" : n === 1 ? "1 item · Ver carrinho" : n + " itens · Ver carrinho";
+      document.getElementById("barraRotulo").textContent = emPagamento ? "Ver pagamento" : "Ver carrinho";
+      document.getElementById("barraInfo").textContent =
+        (n === 1 ? "1 item" : n + " itens") + " • " + moeda.format(totalCarrinho());
 
       const barra = document.getElementById("barra");
       barra.classList.toggle("show", n > 0 && !painelAberto);
@@ -930,7 +893,7 @@
     }
     function atualizarSaudacao() {
       const primeiro = nomeValido(nomePagador) ? nomePagador.split(" ")[0] : "";
-      document.getElementById("saudacao").textContent = primeiro ? "Olá, " + primeiro + "! O que vai ser hoje?" : "O que vai ser hoje?";
+      document.getElementById("ola").textContent = primeiro ? "Olá, " + primeiro + " 👋" : "Olá! 👋";
     }
 
     // ----- Painel -----
@@ -941,6 +904,11 @@
     const corpo = document.getElementById("painelCorpo");
     const rodape = document.getElementById("painelRodape");
 
+    let nomeVoltavel = false;
+    function voltarPainel() {
+      if (etapa === "nome" && nomeVoltavel) { etapa = "carrinho"; desenharCarrinho(); }
+      else fecharPainel();
+    }
     function titulo(t) { document.getElementById("painelTitulo").textContent = t; }
     function limparPainel() { corpo.innerHTML = ""; rodape.innerHTML = ""; corpo.scrollTop = 0; }
 
@@ -974,6 +942,7 @@
     // Primeira vez no carrinho: pede o nome que aparece na conta do banco
     function desenharNome(podeVoltar) {
       etapa = "nome";
+      nomeVoltavel = !!podeVoltar;
       titulo(podeVoltar ? "Alterar nome" : "Antes de continuar");
       limparPainel();
 
@@ -1028,12 +997,11 @@
       inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); enviar(); } };
       ok.onclick = enviar;
       rodape.appendChild(ok);
-      if (podeVoltar) rodape.appendChild(botao("Voltar ao carrinho", "btn-link", () => { etapa = "carrinho"; desenharCarrinho(); }));
       setTimeout(() => { if (etapa === "nome" && !inp.value) inp.focus(); }, 350);
     }
 
     function desenharCarrinho() {
-      titulo("Seu carrinho");
+      titulo("Seu pedido");
       limparPainel();
       const itens = itensCarrinho();
 
@@ -1043,32 +1011,38 @@
         return;
       }
 
+      const pagador = el("div", "pagador bloco");
+      const pIco = el("div", "pagador-ico");
+      pIco.innerHTML = ICONE.pessoa;
+      const pInfo = el("div", "pagador-info");
+      pInfo.append(el("div", "rotulo", "Pix será pago por"), el("b", "", nomePagador));
+      pagador.append(pIco, pInfo, botao("Alterar", "", () => desenharNome(true)));
+      corpo.appendChild(pagador);
+
+      const lista = el("div", "bloco");
+      lista.style.padding = "2px 14px";
       itens.forEach(i => {
         const linha = el("div", "item");
         const img = el("div", "item-img");
         img.appendChild(imagem(i.imagem, i.nome));
         const info = el("div", "item-info");
-        info.append(
-          el("div", "item-nome", i.nome),
-          el("div", "item-preco", moeda.format(i.preco) + " cada"),
-          el("div", "item-sub", moeda.format(i.preco * i.qtd))
-        );
+        info.append(el("div", "item-nome", i.nome), el("div", "item-preco", moeda.format(i.preco * i.qtd)));
         linha.append(img, info, criarStepper(i.nome, true));
-        corpo.appendChild(linha);
+        lista.appendChild(linha);
       });
+      corpo.appendChild(lista);
 
-      const pagador = el("div", "pagador");
-      const pIco = el("div", "pagador-ico");
-      pIco.innerHTML = ICONE.pessoa;
-      const pInfo = el("div", "pagador-info");
-      pInfo.append(el("small", "", "Pix será pago por"), el("b", "", nomePagador));
-      pagador.append(pIco, pInfo, botao("Alterar", "", () => desenharNome(true)));
-      corpo.appendChild(pagador);
+      const n = qtdCarrinho();
+      const total = moeda.format(totalCarrinho());
+      const resumo = el("div", "resumo bloco");
+      const l1 = el("div", "linha");
+      l1.append(el("span", "", "Subtotal (" + (n === 1 ? "1 item" : n + " itens") + ")"), el("b", "", total));
+      const l2 = el("div", "linha total");
+      l2.append(el("span", "", "Total"), el("b", "", total));
+      resumo.append(l1, l2);
+      corpo.appendChild(resumo);
 
-      const total = el("div", "total");
-      total.append(el("span", "", "Total"), el("strong", "", moeda.format(totalCarrinho())));
       rodape.append(
-        total,
         botao("Ir para o pagamento", "btn", confirmarPedido),
         botao("Esvaziar carrinho", "btn-link", () => { carrinho.clear(); salvarCarrinho(); atualizarTudo(); })
       );
@@ -1098,7 +1072,7 @@
     }
 
     function telaMensagem(texto, voltar) {
-      titulo("Pagamento via Pix");
+      titulo("Pagamento");
       limparPainel();
       corpo.appendChild(el("p", "vazio", texto));
       if (voltar) rodape.appendChild(botao("Voltar ao carrinho", "btn sec", () => { etapa = "carrinho"; desenharCarrinho(); }));
@@ -1187,10 +1161,12 @@
       atualizarTudo();
     }
 
-    function resumoPedido(p) {
-      const resumo = el("div", "pg-resumo");
-      resumo.innerHTML = "<div>Pedido <b></b></div>";
-      resumo.querySelector("b").textContent = p.pedido;
+    function resumoPedido(p, semNumero) {
+      const resumo = el("div", "pg-resumo bloco");
+      if (!semNumero) {
+        resumo.innerHTML = "<div>Pedido <b></b></div>";
+        resumo.querySelector("b").textContent = p.pedido;
+      }
       p.itens.forEach(i => resumo.appendChild(el("div", "", i.qtd + "× " + i.nome + " — " + moeda.format(i.preco * i.qtd))));
       return resumo;
     }
@@ -1217,6 +1193,21 @@
       return b;
     }
 
+    function etapas(lista) {
+      const ol = el("ol", "etapas bloco");
+      lista.forEach(([estado, nome, sub]) => {
+        const li = el("li", "etapa " + estado);
+        const ponto = el("span", "etapa-ponto");
+        if (estado === "feita") ponto.innerHTML = ICONE.check;
+        const txt = el("span", "etapa-txt");
+        txt.appendChild(el("b", "", nome));
+        if (sub) txt.appendChild(el("small", "", sub));
+        li.append(ponto, txt);
+        ol.appendChild(li);
+      });
+      return ol;
+    }
+
     function desenharPagamento() {
       const p = pag;
       titulo(p.status === "pago" ? "Pedido confirmado" : "Pagamento via Pix");
@@ -1227,8 +1218,14 @@
         const ok = el("div", "pg-ok");
         const check = el("div", "pg-check");
         check.innerHTML = ICONE.check;
-        ok.append(check, el("strong", "", "Pagamento confirmado!"), el("span", "", "Pedido " + p.pedido + " · " + moeda.format(p.valor)));
-        pg.append(ok, resumoPedido(p));
+        ok.append(check, el("strong", "", "Pagamento confirmado!"), el("span", "", "Oba! Seu pedido foi pago com sucesso."));
+        const det = el("div", "detalhes bloco");
+        [["Pedido", "#" + p.pedido], ["Pago por", p.pagador || "—"], ["Total", moeda.format(p.valor)]].forEach(([a, b]) => {
+          const l = el("div", "linha");
+          l.append(el("span", "", a), el("b", "", b));
+          det.appendChild(l);
+        });
+        pg.append(ok, det, resumoPedido(p, true));
         corpo.appendChild(pg);
         rodape.appendChild(botao("Continuar comprando", "btn", () => { descartarPag(); fecharPainel(); }));
         return;
@@ -1251,12 +1248,11 @@
       pg.appendChild(valor);
 
       if (p.auto) {
-        const st = el("div", "pg-status");
-        st.append(el("span", "ponto"), el("span", "", "Aguardando pagamento… esta tela atualiza sozinha."));
-        pg.appendChild(st);
-      }
-      if (p.auto && p.pagador) {
-        pg.appendChild(el("div", "pg-nota", "Pague com a conta em nome de " + p.pagador + ", para o pagamento ser identificado automaticamente."));
+        pg.appendChild(etapas([
+          ["feita", "Pedido criado", "Pedido #" + p.pedido],
+          ["atual", "Aguardando o Pix", "Pague com a conta em nome de " + p.pagador + ". Esta tela atualiza sozinha."],
+          ["", "Pagamento confirmado", ""]
+        ]));
       }
       if (p.aviso) pg.appendChild(el("div", "pg-nota", p.aviso));
 
@@ -1358,7 +1354,7 @@
 
     document.getElementById("barra").onclick = abrirPainel;
     document.getElementById("btnCarrinho").onclick = abrirPainel;
-    document.getElementById("fechar").onclick = fecharPainel;
+    document.getElementById("fechar").onclick = voltarPainel;
     fundo.onclick = fecharPainel;
     document.addEventListener("keydown", e => { if (e.key === "Escape" && painelAberto) fecharPainel(); });
 
@@ -1382,7 +1378,9 @@
         secao.id = id;
         const grid = el("div", "grid");
         itens.forEach(p => grid.appendChild(criarCard(p)));
-        secao.append(el("h2", "", cat), grid);
+        const cab = el("div", "titulo-secao");
+        cab.append(el("h2", "", cat), el("span", "", itens.length === 1 ? "1 item" : itens.length + " itens"));
+        secao.append(cab, grid);
         main.appendChild(secao);
 
         // Chip da categoria com a foto do primeiro produto
@@ -1390,14 +1388,10 @@
         btn.type = "button";
         btn.dataset.alvo = id;
         const capa = itens.find(p => p.imagem)?.imagem;
-        if (capa) {
-          const c = el("span", "cat-img");
-          c.appendChild(imagem(capa, ""));
-          btn.appendChild(c);
-        } else {
-          btn.classList.add("sem-img");
-        }
-        btn.appendChild(el("span", "", cat));
+        const c = el("span", "cat-img");
+        if (capa) c.appendChild(imagem(capa, ""));
+        else c.appendChild(el("b", "", cat.charAt(0).toUpperCase()));
+        btn.append(c, el("span", "", cat));
         btn.onclick = () => document.getElementById(id).scrollIntoView({ behavior: "smooth" });
         cats.appendChild(btn);
         i++;
@@ -1408,7 +1402,7 @@
       nada.hidden = true;
       main.appendChild(nada);
 
-      cats.style.display = grupos.size > 1 ? "" : "none";
+      document.getElementById("blocoCats").hidden = grupos.size < 2;
       observar();
     }
 
@@ -1441,10 +1435,13 @@
           document.querySelectorAll(".cat").forEach(b => {
             const ativa = b.dataset.alvo === e.target.id;
             b.classList.toggle("ativa", ativa);
-            if (ativa) b.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+            if (ativa) {   // centraliza o chip sem rolar a página
+              const cats = b.parentElement;
+              cats.scrollTo({ left: b.offsetLeft - (cats.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
+            }
           });
         });
-      }, { rootMargin: "-80px 0px -60% 0px" });
+      }, { rootMargin: "-10px 0px -60% 0px" });
       document.querySelectorAll(".secao").forEach(s => observer.observe(s));
     }
 
