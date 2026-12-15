@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0c0e">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Painel · Rhuan Lanches</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      color-scheme: dark;
+      --bg: #0c0c0e;
+      --surface: #17171a;
+      --surface-2: #212125;
+      --line: #26262b;
+      --text: #f4f4f5;
+      --muted: #9b9ba3;
+      --accent: #ffc928;
+      --accent-ink: #191300;
+      --accent-soft: rgba(255, 201, 40, .14);
+      --erro: #f87171;
+      /* gráficos (validados contra a superfície #17171a) */
+      --serie-receita: #338ced;
+      --serie-despesa: #e76624;
+      --grade: #2a2a2f;
+      --eixo: #47474d;
+      --sobe: #53c556;
+      --desce: #f87171;
+      /* situação do pedido: sempre com ícone + texto */
+      --st-pago: #0aac23;
+      --st-pendente: #fbb315;
+      --st-expirado: #6b6b73;
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-t: env(safe-area-inset-top, 0px);
+    }
+
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+    svg { display: block; }
+
+    .app { max-width: 1100px; margin: 0 auto; padding: 0 16px calc(40px + var(--safe-b)); }
+
+    /* ---------- Topo ---------- */
+    .topo {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: calc(16px + var(--safe-t)) 0 8px;
+    }
+    .marca { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .marca img { height: 40px; width: auto; }
+    .marca h1 { font-size: 18px; font-weight: 700; }
+    .marca p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .acoes-topo { display: flex; gap: 8px; }
+    .btn-icone {
+      width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--surface); display: grid; place-items: center; color: var(--muted);
+    }
+    .btn-icone:hover { color: var(--text); background: var(--surface-2); }
+    .btn-icone svg { width: 20px; height: 20px; }
+    .girando svg { animation: gira 1s linear infinite; }
+    @keyframes gira { to { transform: rotate(360deg); } }
+
+    /* ---------- Login ---------- */
+    .login {
+      max-width: 380px; margin: 12vh auto 0; background: var(--surface);
+      border: 1px solid var(--line); border-radius: 20px; padding: 28px 22px;
+    }
+    .login img { height: 56px; display: block; margin: 0 auto 14px; }
+    .login h2 { font-size: 20px; text-align: center; }
+    .login p { color: var(--muted); font-size: 14px; text-align: center; margin: 6px 0 20px; line-height: 1.45; }
+    .campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .campo span { font-size: 13px; color: var(--muted); font-weight: 500; }
+    .entrada {
+      width: 100%; height: 46px; padding: 0 14px; border-radius: 12px;
+      border: 1px solid var(--line); background: var(--bg); outline: none;
+    }
+    .entrada:focus { border-color: var(--accent); }
+    .lembrar { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); margin: 4px 0 18px; }
+    .lembrar input { width: 18px; height: 18px; accent-color: var(--accent); }
+    .btn {
+      height: 46px; padding: 0 18px; border-radius: 12px; border: 0; font-weight: 700;
+      background: var(--accent); color: var(--accent-ink); width: 100%;
+    }
+    .btn:disabled { opacity: .6; cursor: default; }
+    .msg-erro { color: var(--erro); font-size: 14px; margin-top: 12px; text-align: center; line-height: 1.4; }
+
+    /* ---------- Filtros ---------- */
+    .filtros {
+      display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 4px; scrollbar-width: none;
+      position: sticky; top: 0; z-index: 5; background: var(--bg);
+    }
+    .filtros::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: none; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
+      border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+    }
+    .chip:hover { color: var(--text); }
+    .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .atualizado { font-size: 12px; color: var(--muted); margin: 6px 0 4px; }
+
+    #conteudo { transition: opacity .2s; }
+    #conteudo.carregando { opacity: .5; }
+
+    /* ---------- Destaque e cartões de números ---------- */
+    .heroi {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+      padding: 20px; margin-top: 10px;
+    }
+    .rotulo { font-size: 13px; color: var(--muted); font-weight: 500; }
+    .heroi .valor { font-size: 48px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; margin-top: 6px; }
+    .heroi .valor.negativo { color: var(--desce); }
+    .heroi .conta { font-size: 14px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+    .heroi .conta b { color: var(--text); font-weight: 600; }
+
+    .cartoes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+    @media (min-width: 720px) { .cartoes { grid-template-columns: repeat(3, 1fr); } }
+    @media (min-width: 980px) { .cartoes { grid-template-columns: repeat(6, 1fr); } }
+    .cartao { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; min-width: 0; }
+    .cartao .valor { font-size: 22px; font-weight: 700; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .delta { font-size: 12px; margin-top: 4px; color: var(--muted); display: flex; gap: 4px; align-items: center; }
+    .delta.sobe { color: var(--sobe); }
+    .delta.desce { color: var(--desce); }
+
+    /* ---------- Blocos ---------- */
+    .grade-2 { display: grid; gap: 10px; margin-top: 10px; }
+    @media (min-width: 880px) { .grade-2 { grid-template-columns: 1fr 1fr; } }
+    .bloco { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; margin-top: 10px; min-width: 0; }
+    .grade-2 .bloco { margin-top: 0; }
+    .bloco-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .bloco h2 { font-size: 16px; font-weight: 700; }
+    .bloco .sub { font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+    .vazio { color: var(--muted); font-size: 14px; padding: 26px 0; text-align: center; }
+
+    .legenda { display: flex; gap: 14px; font-size: 13px; color: var(--muted); }
+    .legenda span { display: flex; align-items: center; gap: 6px; }
+    .legenda i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    .alternar { display: flex; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 2px; }
+    .alternar button {
+      border: 0; background: none; color: var(--muted); height: 30px; padding: 0 10px;
+      border-radius: 8px; font-size: 13px; font-weight: 600;
+    }
+    .alternar button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
+
+    .grafico { width: 100%; position: relative; }
+    .grafico text { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+    .faixa { fill: transparent; outline: none; cursor: default; }
+    .faixa:hover, .faixa:focus-visible, .faixa.ativa { fill: rgba(255, 255, 255, .05); }
+
+    /* barras horizontais (HTML) */
+    .barras { display: flex; flex-direction: column; gap: 10px; }
+    .barra-linha { display: grid; grid-template-columns: minmax(0, 38%) 1fr; gap: 10px; align-items: center; border-radius: 8px; outline: none; }
+    .barra-linha:hover .barra-nome, .barra-linha:focus-visible .barra-nome { color: var(--text); }
+    .barra-linha:focus-visible { box-shadow: 0 0 0 2px var(--accent-soft); }
+    .barra-nome { font-size: 13px; color: #c9c9cf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .barra-trilho { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .barra { height: 18px; border-radius: 0 4px 4px 0; min-width: 2px; flex: none; }
+    .barra-valor { font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+    /* tabela */
+    details.tabela-grafico { margin-top: 12px; }
+    details.tabela-grafico summary { font-size: 13px; color: var(--muted); cursor: pointer; }
+    .rolagem { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    th { text-align: left; color: var(--muted); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td.itens { color: #c9c9cf; min-width: 180px; }
+    td.quando { white-space: nowrap; color: var(--muted); }
+    tr:last-child td { border-bottom: 0; }
+
+    .status { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 12px; white-space: nowrap; }
+    .status svg { width: 14px; height: 14px; }
+    .status.pago { color: var(--st-pago); }
+    .status.pendente { color: var(--st-pendente); }
+    .status.expirado { color: #9b9ba3; }
+
+    .busca-linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+    .busca-linha .entrada { height: 38px; flex: 1 1 180px; font-size: 14px; }
+    .mais { margin-top: 10px; background: var(--surface-2); color: var(--text); }
+
+    /* despesas */
+    .form-despesa { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .form-despesa .campo { margin: 0; }
+    .form-despesa .largo { grid-column: 1 / -1; }
+    .form-despesa .entrada { height: 42px; font-size: 14px; }
+    .form-despesa .btn { height: 42px; }
+    .lista-despesas { list-style: none; margin-top: 14px; }
+    .lista-despesas li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+    .lista-despesas .d-info { flex: 1; min-width: 0; }
+    .lista-despesas .d-desc { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lista-despesas .d-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .lista-despesas .d-valor { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .lista-despesas .btn-icone { width: 34px; height: 34px; border-radius: 10px; }
+    .lista-despesas .btn-icone svg { width: 16px; height: 16px; }
+
+    .nota { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.45; }
+
+    /* dica flutuante */
+    .dica {
+      position: fixed; z-index: 50; pointer-events: none; background: #0f0f11; border: 1px solid #33333a;
+      border-radius: 10px; padding: 9px 11px; font-size: 13px; min-width: 150px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+    }
+    .dica-titulo { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .dica-linha { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+    .dica-linha i { width: 12px; height: 2px; border-radius: 2px; flex: none; }
+    .dica-linha b { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .dica-linha span { color: var(--muted); }
+
+    .toast {
+      position: fixed; left: 50%; bottom: calc(20px + var(--safe-b)); transform: translateX(-50%) translateY(20px);
+      background: var(--surface-2); border: 1px solid var(--line); padding: 12px 16px; border-radius: 12px;
+      font-size: 14px; opacity: 0; transition: .25s; pointer-events: none; z-index: 60; max-width: 90vw;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%); }
+  </style>
+</head>
+<body>
+  <!-- Tela de senha -->
+  <main class="app" id="telaLogin" hidden>
+    <form class="login" id="formLogin">
+      <img src="assets/logo.webp" alt="">
+      <h2>Painel da loja</h2>
+      <p>Vendas, despesas e o que mais saiu. Digite a senha do painel (a SENHA_PAINEL do Apps Script).</p>
+      <label class="campo">
+        <span>Senha</span>
+        <input class="entrada" type="password" id="senha" autocomplete="current-password" required>
+      </label>
+      <label class="lembrar"><input type="checkbox" id="lembrar" checked> Lembrar neste aparelho</label>
+      <button class="btn" id="btnEntrar">Entrar</button>
+      <div class="msg-erro" id="erroLogin" role="alert"></div>
+    </form>
+  </main>
+
+  <!-- Painel -->
+  <main class="app" id="telaPainel" hidden>
+    <header class="topo">
+      <div class="marca">
+        <img src="assets/logo.webp" alt="">
+        <div>
+          <h1>Painel da loja</h1>
+          <p id="subtitulo">Rhuan Lanches</p>
+        </div>
+      </div>
+      <div class="acoes-topo">
+        <button class="btn-icone" id="btnAtualizar" title="Atualizar" aria-label="Atualizar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+        </button>
+        <button class="btn-icone" id="btnSair" title="Sair" aria-label="Sair">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="filtros" id="filtros" aria-label="Período"></nav>
+    <div class="atualizado" id="atualizado"></div>
+
+    <div id="conteudo">
+      <section class="heroi">
+        <div class="rotulo" id="heroiRotulo">Lucro no período</div>
+        <div class="valor" id="heroiValor">—</div>
+        <div class="conta" id="heroiConta"></div>
+      </section>
+
+      <section class="cartoes" id="cartoes"></section>
+
+      <section class="bloco">
+        <div class="bloco-topo">
+          <div>
+            <h2>Receitas e despesas</h2>
+            <div class="sub" id="subFluxo"></div>
+          </div>
+          <div class="legenda">
+            <span><i style="background:var(--serie-receita)"></i>Receita</span>
+            <span><i style="background:var(--serie-despesa)"></i>Despesas</span>
+          </div>
+        </div>
+        <div class="grafico" id="gFluxo"></div>
+        <details class="tabela-grafico">
+          <summary>Ver em tabela</summary>
+          <div class="rolagem"><table id="tFluxo"></table></div>
+        </details>
+      </section>
+
+      <div class="grade-2">
+        <section class="bloco">
+          <div class="bloco-topo">
+            <div>
+              <h2>O que mais saiu</h2>
+              <div class="sub">Pedidos pagos no período</div>
+            </div>
+            <div class="alternar" id="altProdutos">
+              <button type="button" data-modo="qtd" aria-pressed="true">Unidades</button>
+              <button type="button" data-modo="valor" aria-pressed="false">R$</button>
+            </div>
+          </div>
+          <div class="barras" id="gProdutos"></div>
+          <div class="nota" id="notaProdutos"></div>
+        </section>
+
+        <section class="bloco">
+          <div class="bloco-topo">
+            <div>
+              <h2>Horário das vendas</h2>
+              <div class="sub">Pedidos pagos por hora do dia</div>
+            </div>
+          </div>
+          <div class="grafico" id="gHoras"></div>
+          <div class="nota" id="notaHoras"></div>
+        </section>
+      </div>
+
+      <div class="grade-2">
+        <section class="bloco">
+          <div class="bloco-topo">
+            <div>
+              <h2>Lançar despesa</h2>
+              <div class="sub">Compra de mercadoria, embalagem, transporte…</div>
+            </div>
+          </div>
+          <form class="form-despesa" id="formDespesa">
+            <label class="campo largo">
+              <span>Descrição</span>
+              <input class="entrada" id="dDescricao" maxlength="120" placeholder="Ex.: 12 latas de Coca-Cola no atacado" required>
+            </label>
+            <label class="campo">
+              <span>Valor (R$)</span>
+              <input class="entrada" id="dValor" inputmode="decimal" placeholder="0,00" required>
+            </label>
+            <label class="campo">
+              <span>Data</span>
+              <input class="entrada" id="dData" type="date" required>
+            </label>
+            <label class="campo largo">
+              <span>Categoria</span>
+              <input class="entrada" id="dCategoria" list="categoriasDespesa" maxlength="40" value="Mercadoria">
+              <datalist id="categoriasDespesa"></datalist>
+            </label>
+            <button class="btn largo" id="btnDespesa">Lançar despesa</button>
+          </form>
+          <div class="msg-erro" id="erroDespesa" role="alert"></div>
+        </section>
+
+        <section class="bloco">
+          <div class="bloco-topo">
+            <div>
+              <h2>Despesas por categoria</h2>
+              <div class="sub" id="subDespesas"></div>
+            </div>
+          </div>
+          <div class="barras" id="gCategorias"></div>
+          <ul class="lista-despesas" id="listaDespesas"></ul>
+        </section>
+      </div>
+
+      <section class="bloco">
+        <div class="bloco-topo">
+          <div>
+            <h2>Pedidos</h2>
+            <div class="sub" id="subPedidos"></div>
+          </div>
+        </div>
+        <div class="busca-linha">
+          <div class="alternar" id="altStatus">
+            <button type="button" data-status="pago" aria-pressed="true">Pagos</button>
+            <button type="button" data-status="nao" aria-pressed="false">Não pagos</button>
+            <button type="button" data-status="todos" aria-pressed="false">Todos</button>
+          </div>
+          <input class="entrada" id="busca" type="search" placeholder="Buscar nome, pedido ou produto">
+        </div>
+        <div class="rolagem">
+          <table>
+            <thead><tr><th>Pedido</th><th>Quando</th><th>Nome</th><th>Itens</th><th class="num">Valor</th><th>Situação</th></tr></thead>
+            <tbody id="tPedidos"></tbody>
+          </table>
+        </div>
+        <div class="vazio" id="pedidosVazio" hidden>Nenhum pedido aqui.</div>
+        <button class="btn mais" id="btnMais" hidden>Mostrar mais</button>
+      </section>
+    </div>
+  </main>
+
+  <div class="dica" id="dica" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ===== CONFIGURAÇÃO =====
+    // O mesmo endereço do Apps Script usado no index.html (termina em /exec)
+    const API_URL = "https://script.google.com/macros/s/AKfycbyp_6ShLQf5txn8qUQwRZ8NC7KXMdjtFscJEMSHSyV7qStVdXKhsSSohTo4KfoWmCg/exec";
+    const ARQUIVO_JSON = "produtos.json";
+    const CATEGORIAS_DESPESA = ["Mercadoria", "Embalagem", "Transporte", "Taxas", "Outros"];
+    const ATUALIZAR_A_CADA_MS = 60000;
+    // ========================
+
+    const CHAVE_SENHA = "painel-senha";
+    const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+    const inteiro = new Intl.NumberFormat("pt-BR");
+    const compacto = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
+    const DIA = 86400000;
+    const $ = id => document.getElementById(id);
+
+    const ICONE_STATUS = {
+      pago: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+      pendente: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+      expirado: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>'
+    };
+    const NOME_STATUS = { pago: "Pago", pendente: "Aguardando", expirado: "Não pago" };
+    const ICONE_LIXO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>';
+
+    const PERIODOS = [
+      { id: "hoje", nome: "Hoje" },
+      { id: "7d", nome: "7 dias" },
+      { id: "30d", nome: "30 dias" },
+      { id: "mes", nome: "Este mês" },
+      { id: "mespassado", nome: "Mês passado" },
+      { id: "tudo", nome: "Tudo" }
+    ];
+
+    let senha = "";
+    let dados = null;          // { pedidos, despesas, agora }
+    let precos = {};           // nome do produto -> preço atual (produtos.json)
+    let periodo = localStorage.getItem("painel-periodo") || "7d";
+    let modoProdutos = "qtd";
+    let filtroStatus = "pago";
+    let limitePedidos = 50;
+    let timer = null;
+    let carregandoAgora = false;
+
+    // ---------- utilidades ----------
+    function el(tag, cls, texto) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (texto != null) e.textContent = texto;
+      return e;
+    }
+    const inicioDia = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+    const somarDias = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
+    const fmtData = (t, op) => new Date(t).toLocaleDateString("pt-BR", op || { day: "2-digit", month: "2-digit" });
+    const fmtHora = t => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const quando = p => p.status === "pago" ? (p.pagoEm || p.criado) : p.criado;
+    function hojeISO() {
+      const d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+    function lerValor(s) {
+      s = String(s || "").replace(/[^\d,.]/g, "");
+      if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+      const n = Number(s);
+      return isFinite(n) ? n : 0;
+    }
+    function toast(txt) {
+      const t = $("toast");
+      t.textContent = txt;
+      t.classList.add("show");
+      clearTimeout(toast.t);
+      toast.t = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    async function chamarApi(params, ms) {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), ms || 25000);
+      try {
+        const r = await fetch(API_URL + "?" + new URLSearchParams(params), { signal: ctl.signal, cache: "no-store" });
+        return await r.json();
+      } finally { clearTimeout(t); }
+    }
+
+    function mensagemErro(r) {
+      if (!r) return "Sem resposta do servidor. Confira a internet e tente de novo.";
+      switch (r.erro) {
+        case "senha": return "Senha incorreta.";
+        case "bloqueado": return "Muitas tentativas erradas. Espere 15 minutos.";
+        case "sem_senha_configurada": return "Falta criar a propriedade SENHA_PAINEL no Apps Script (Configurações do projeto › Propriedades do script).";
+        case "despesa_invalida": return "Confira a descrição, o valor e a data.";
+        case "nao_encontrada": return "Essa despesa não existe mais. Atualize o painel.";
+      }
+      if (r.servico) return "O Apps Script ainda está na versão antiga. Faça Implantar › Gerenciar implantações › Nova versão.";
+      return "Erro no servidor (" + (r.erro || "desconhecido") + ").";
+    }
+
+    // ---------- login ----------
+    function mostrarLogin(msg) {
+      pararTimer();
+      $("telaPainel").hidden = true;
+      $("telaLogin").hidden = false;
+      $("erroLogin").textContent = msg || "";
+      $("senha").focus();
+    }
+
+    $("formLogin").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const s = $("senha").value;
+      if (!s) return;
+      $("btnEntrar").disabled = true;
+      $("erroLogin").textContent = "";
+      try {
+        const r = await chamarApi({ action: "painel", senha: s });
+        if (!r.ok) return void ($("erroLogin").textContent = mensagemErro(r));
+        senha = s;
+        try {
+          localStorage.removeItem(CHAVE_SENHA); sessionStorage.removeItem(CHAVE_SENHA);
+          ($("lembrar").checked ? localStorage : sessionStorage).setItem(CHAVE_SENHA, s);
+        } catch {}
+        $("senha").value = "";
+        abrirPainel(r);
+      } catch {
+        $("erroLogin").textContent = mensagemErro(null);
+      } finally {
+        $("btnEntrar").disabled = false;
+      }
+    });
+
+    $("btnSair").addEventListener("click", () => {
+      try { localStorage.removeItem(CHAVE_SENHA); sessionStorage.removeItem(CHAVE_SENHA); } catch {}
+      senha = ""; dados = null;
+      mostrarLogin();
+    });
+
+    function abrirPainel(r) {
+      $("telaLogin").hidden = true;
+      $("telaPainel").hidden = false;
+      receber(r);
+      iniciarTimer();
+    }
+
+    // ---------- dados ----------
+    async function carregarPrecos() {
+      try {
+        const r = await fetch(ARQUIVO_JSON, { cache: "no-store" });
+        const lista = await r.json();
+        lista.forEach(p => { if (p && p.nome) precos[p.nome] = Number(p.preco) || 0; });
+      } catch {}
+    }
+
+    async function atualizar(silencioso) {
+      if (!senha || carregandoAgora) return;
+      carregandoAgora = true;
+      $("conteudo").classList.add("carregando");
+      $("btnAtualizar").classList.add("girando");
+      try {
+        const r = await chamarApi({ action: "painel", senha });
+        if (r.erro === "senha" || r.erro === "bloqueado") {
+          try { localStorage.removeItem(CHAVE_SENHA); sessionStorage.removeItem(CHAVE_SENHA); } catch {}
+          senha = "";
+          return mostrarLogin(mensagemErro(r));
+        }
+        if (!r.ok) return toast(mensagemErro(r));
+        receber(r);
+      } catch {
+        if (!silencioso) toast("Não foi possível atualizar. Tente de novo.");
+      } finally {
+        carregandoAgora = false;
+        $("conteudo").classList.remove("carregando");
+        $("btnAtualizar").classList.remove("girando");
+      }
+    }
+    $("btnAtualizar").addEventListener("click", () => atualizar(false));
+
+    function iniciarTimer() { pararTimer(); timer = setInterval(() => { if (!document.hidden) atualizar(true); }, ATUALIZAR_A_CADA_MS); }
+    function pararTimer() { clearInterval(timer); timer = null; }
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && senha && dados && Date.now() - dados.recebidoEm > ATUALIZAR_A_CADA_MS) atualizar(true);
+    });
+
+    function receber(r) {
+      const pedidos = (r.pedidos || []).map(p => ({ ...p, lista: lerItens(p.itens) }));
+      const despesas = (r.despesas || []).slice().sort((a, b) => b.data - a.data);
+      dados = { pedidos, despesas, recebidoEm: Date.now() };
+      $("atualizado").textContent = "Atualizado às " + fmtHora(Date.now()) + " · atualiza sozinho a cada minuto";
+      desenhar();
+    }
+
+    /** "2x Monster, 1x Halls" -> [{ nome: "Monster", qtd: 2 }, ...] */
+    function lerItens(txt) {
+      return String(txt || "").split(/,\s*(?=\d+\s*x\s)/i).map(s => {
+        const m = /^\s*(\d+)\s*x\s+(.+?)\s*$/i.exec(s);
+        return m ? { nome: m[2], qtd: Number(m[1]) } : null;
+      }).filter(Boolean);
+    }
+
+    // ---------- período ----------
+    function intervalo() {
+      const hoje = inicioDia(Date.now());
+      const amanha = somarDias(hoje, 1);
+      const d = new Date(hoje);
+      switch (periodo) {
+        case "hoje": return { ini: hoje, fim: amanha, nome: "hoje" };
+        case "7d": return { ini: somarDias(hoje, -6), fim: amanha, nome: "nos últimos 7 dias" };
+        case "30d": return { ini: somarDias(hoje, -29), fim: amanha, nome: "nos últimos 30 dias" };
+        case "mes": return { ini: new Date(d.getFullYear(), d.getMonth(), 1).getTime(), fim: amanha, nome: "neste mês" };
+        case "mespassado": return {
+          ini: new Date(d.getFullYear(), d.getMonth() - 1, 1).getTime(),
+          fim: new Date(d.getFullYear(), d.getMonth(), 1).getTime(),
+          nome: "no mês passado"
+        };
+        default: {
+          const datas = dados.pedidos.filter(p => p.status === "pago").map(quando).concat(dados.despesas.map(x => x.data));
+          const ini = datas.length ? inicioDia(Math.min(...datas)) : hoje;
+          return { ini, fim: amanha, nome: "desde o começo", tudo: true };
+        }
+      }
+    }
+
+    function recorte(ini, fim) {
+      const dentro = t => t >= ini && t < fim;
+      const pedidos = dados.pedidos.filter(p => dentro(quando(p)));
+      const pagos = pedidos.filter(p => p.status === "pago");
+      const despesas = dados.despesas.filter(x => dentro(x.data));
+      const receita = pagos.reduce((s, p) => s + p.valor, 0);
+      const gasto = despesas.reduce((s, x) => s + x.valor, 0);
+      const itens = pagos.reduce((s, p) => s + p.lista.reduce((a, i) => a + i.qtd, 0), 0);
+      return { pedidos, pagos, despesas, receita, gasto, itens };
+    }
+
+    function desenharFiltros() {
+      const nav = $("filtros");
+      nav.textContent = "";
+      PERIODOS.forEach(p => {
+        const b = el("button", "chip", p.nome);
+        b.type = "button";
+        b.setAttribute("aria-pressed", String(p.id === periodo));
+        b.addEventListener("click", () => {
+          periodo = p.id;
+          try { localStorage.setItem("painel-periodo", periodo); } catch {}
+          limitePedidos = 50;
+          desenhar();
+        });
+        nav.appendChild(b);
+      });
+    }
+
+    // ---------- desenho ----------
+    function desenhar() {
+      if (!dados) return;
+      esconderDica();
+      desenharFiltros();
+      const iv = intervalo();
+      const atual = recorte(iv.ini, iv.fim);
+      // período anterior com a mesma duração (até hoje, no caso de "este mês")
+      const dur = Math.min(iv.fim, somarDias(inicioDia(Date.now()), 1)) - iv.ini;
+      const ant = iv.tudo ? null : recorte(iv.ini - dur, iv.ini);
+
+      desenharHeroi(atual, iv);
+      desenharCartoes(atual, ant);
+      desenharFluxo(atual, iv);
+      desenharProdutos(atual);
+      desenharHoras(atual);
+      desenharDespesas(atual, iv);
+      desenharPedidos(atual, iv);
+    }
+
+    function desenharHeroi(a, iv) {
+      const lucro = a.receita - a.gasto;
+      $("heroiRotulo").textContent = "Lucro " + iv.nome;
+      $("heroiValor").textContent = moeda.format(lucro);
+      $("heroiValor").classList.toggle("negativo", lucro < 0);
+      const c = $("heroiConta");
+      c.textContent = "";
+      c.append("Receita ", el("b", "", moeda.format(a.receita)), " − despesas ", el("b", "", moeda.format(a.gasto)));
+      if (a.receita > 0) c.append(" · margem ", el("b", "", Math.round(lucro / a.receita * 100) + "%"));
+    }
+
+    function desenharCartoes(a, ant) {
+      const box = $("cartoes");
+      box.textContent = "";
+      const naoPagos = a.pedidos.filter(p => p.status !== "pago").length;
+      const ticket = a.pagos.length ? a.receita / a.pagos.length : 0;
+      const tAnt = ant && ant.pagos.length ? ant.receita / ant.pagos.length : 0;
+      const lista = [
+        { nome: "Receita", valor: moeda.format(a.receita), atual: a.receita, antes: ant && ant.receita, bomSubir: true },
+        { nome: "Despesas", valor: moeda.format(a.gasto), atual: a.gasto, antes: ant && ant.gasto, bomSubir: false },
+        { nome: "Pedidos pagos", valor: inteiro.format(a.pagos.length), atual: a.pagos.length, antes: ant && ant.pagos.length, bomSubir: true },
+        { nome: "Ticket médio", valor: moeda.format(ticket), atual: ticket, antes: ant && tAnt, bomSubir: true },
+        { nome: "Itens vendidos", valor: inteiro.format(a.itens), atual: a.itens, antes: ant && ant.itens, bomSubir: true },
+        { nome: "Pedidos não pagos", valor: inteiro.format(naoPagos), extra: a.pedidos.length ? Math.round(naoPagos / a.pedidos.length * 100) + "% dos pedidos feitos" : "" }
+      ];
+      lista.forEach(c => {
+        const card = el("div", "cartao");
+        card.append(el("div", "rotulo", c.nome), el("div", "valor", c.valor));
+        if (c.extra != null) {
+          card.append(el("div", "delta", c.extra || " "));
+        } else if (c.antes == null) {
+          card.append(el("div", "delta", " "));
+        } else {
+          let txt, cls = "delta";
+          if (!c.antes && !c.atual) txt = "igual ao anterior";
+          else if (!c.antes) txt = "▲ novo vs. anterior";
+          else {
+            const pct = Math.round((c.atual - c.antes) / c.antes * 100);
+            if (pct === 0) txt = "igual ao anterior";
+            else {
+              txt = (pct > 0 ? "▲ +" : "▼ ") + pct + "% vs. anterior";
+              cls += (pct > 0) === c.bomSubir ? " sobe" : " desce";
+            }
+          }
+          card.append(el("div", cls, txt));
+        }
+        box.appendChild(card);
+      });
+    }
+
+    // agrupa por dia, semana ou mês conforme o tamanho do período
+    function baldes(iv) {
+      const dias = Math.round((iv.fim - iv.ini) / DIA);
+      const lista = [];
+      if (dias <= 62) {
+        for (let t = iv.ini; t < iv.fim; t = somarDias(t, 1)) lista.push({ ini: t, fim: somarDias(t, 1), nome: fmtData(t), longo: fmtData(t, { weekday: "short", day: "2-digit", month: "2-digit" }) });
+        return { lista, tipo: "dia" };
+      }
+      if (dias <= 26 * 7) {
+        const d = new Date(iv.ini);
+        let t = somarDias(iv.ini, -((d.getDay() + 6) % 7)); // segunda-feira
+        for (; t < iv.fim; t = somarDias(t, 7)) lista.push({ ini: t, fim: somarDias(t, 7), nome: fmtData(t), longo: "Semana de " + fmtData(t) + " a " + fmtData(somarDias(t, 6)) });
+        return { lista, tipo: "semana" };
+      }
+      const d = new Date(iv.ini);
+      let t = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+      while (t < iv.fim) {
+        const m = new Date(t);
+        const prox = new Date(m.getFullYear(), m.getMonth() + 1, 1).getTime();
+        lista.push({ ini: t, fim: prox, nome: m.toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""), longo: m.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }) });
+        t = prox;
+      }
+      return { lista, tipo: "mês" };
+    }
+
+    function desenharFluxo(a, iv) {
+      const { lista, tipo } = baldes(iv);
+      lista.forEach(b => {
+        b.receita = a.pagos.filter(p => { const t = quando(p); return t >= b.ini && t < b.fim; }).reduce((s, p) => s + p.valor, 0);
+        b.despesa = a.despesas.filter(x => x.data >= b.ini && x.data < b.fim).reduce((s, x) => s + x.valor, 0);
+      });
+      $("subFluxo").textContent = "Por " + tipo + ", " + iv.nome;
+      const g = $("gFluxo");
+      if (!a.receita && !a.gasto) {
+        g.textContent = "";
+        g.appendChild(el("div", "vazio", "Nenhuma venda nem despesa " + iv.nome + "."));
+      } else {
+        colunas(g, {
+          rotulos: lista.map(b => b.nome),
+          series: [
+            { nome: "Receita", cor: "var(--serie-receita)", valores: lista.map(b => b.receita) },
+            { nome: "Despesas", cor: "var(--serie-despesa)", valores: lista.map(b => b.despesa) }
+          ],
+          eixo: v => v >= 10000 ? compacto.format(v) : inteiro.format(v),
+          dica: i => ({
+            titulo: lista[i].longo,
+            linhas: [
+              { cor: "var(--serie-receita)", valor: moeda.format(lista[i].receita), nome: "receita" },
+              { cor: "var(--serie-despesa)", valor: moeda.format(lista[i].despesa), nome: "despesas" },
+              { valor: moeda.format(lista[i].receita - lista[i].despesa), nome: "lucro" }
+            ]
+          })
+        });
+      }
+      const t = $("tFluxo");
+      t.textContent = "";
+      const cab = el("tr");
+      [["Período", ""], ["Receita", "num"], ["Despesas", "num"], ["Lucro", "num"]].forEach(([n, c]) => cab.appendChild(el("th", c, n)));
+      t.appendChild(cab);
+      lista.forEach(b => {
+        const tr = el("tr");
+        tr.append(el("td", "", b.longo), el("td", "num", moeda.format(b.receita)), el("td", "num", moeda.format(b.despesa)), el("td", "num", moeda.format(b.receita - b.despesa)));
+        t.appendChild(tr);
+      });
+    }
+
+    /** Divide o valor pago de cada pedido entre os itens, pelo preço atual do cardápio. */
+    function vendasPorProduto(pagos) {
+      const mapa = new Map();
+      pagos.forEach(p => {
+        const pesos = p.lista.map(i => i.qtd * (precos[i.nome] || 1));
+        const soma = pesos.reduce((s, x) => s + x, 0) || 1;
+        p.lista.forEach((i, k) => {
+          const r = mapa.get(i.nome) || { nome: i.nome, qtd: 0, valor: 0, pedidos: 0 };
+          r.qtd += i.qtd;
+          r.valor += p.valor * pesos[k] / soma;
+          r.pedidos += 1;
+          mapa.set(i.nome, r);
+        });
+      });
+      return [...mapa.values()];
+    }
+
+    function desenharProdutos(a) {
+      const box = $("gProdutos");
+      box.textContent = "";
+      const lista = vendasPorProduto(a.pagos).sort((x, y) => (y[modoProdutos] - x[modoProdutos]) || (y.valor - x.valor));
+      $("notaProdutos").textContent = lista.length && modoProdutos === "valor"
+        ? "O valor de cada produto é estimado dividindo o total pago pelo preço atual do cardápio."
+        : "";
+      if (!lista.length) return box.appendChild(el("div", "vazio", "Nenhum produto vendido no período."));
+      barrasHorizontais(box, lista.slice(0, 10).map(r => ({
+        nome: r.nome,
+        valor: r[modoProdutos],
+        texto: modoProdutos === "qtd" ? inteiro.format(r.qtd) : moeda.format(r.valor),
+        cor: "var(--serie-receita)",
+        dica: { titulo: r.nome, linhas: [
+          { valor: inteiro.format(r.qtd), nome: r.qtd === 1 ? "unidade" : "unidades" },
+          { valor: moeda.format(r.valor), nome: "em vendas (estimado)" },
+          { valor: inteiro.format(r.pedidos), nome: r.pedidos === 1 ? "pedido" : "pedidos" }
+        ] }
+      })));
+      if (lista.length > 10) {
+        const resto = lista.slice(10);
+        box.appendChild(el("div", "nota", "+ " + resto.length + " outros produtos: " + resto.map(r => r.nome + " (" + r.qtd + ")").join(", ")));
+      }
+    }
+    $("altProdutos").addEventListener("click", ev => {
+      const b = ev.target.closest("button");
+      if (!b) return;
+      modoProdutos = b.dataset.modo;
+      $("altProdutos").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      desenhar();
+    });
+
+    function desenharHoras(a) {
+      const g = $("gHoras");
+      const horas = Array.from({ length: 24 }, () => ({ n: 0, v: 0 }));
+      a.pagos.forEach(p => { const h = new Date(quando(p)).getHours(); horas[h].n++; horas[h].v += p.valor; });
+      if (!a.pagos.length) {
+        g.textContent = "";
+        g.appendChild(el("div", "vazio", "Nenhum pedido pago no período."));
+        $("notaHoras").textContent = "";
+        return;
+      }
+      // mostra só da primeira à última hora com venda (com uma folga), para as colunas ficarem largas
+      const comVenda = horas.map((h, i) => h.n ? i : -1).filter(i => i >= 0);
+      const de = Math.max(0, comVenda[0] - 1), ate = Math.min(23, comVenda[comVenda.length - 1] + 1);
+      const faixa = horas.slice(de, ate + 1);
+      colunas(g, {
+        rotulos: faixa.map((_, i) => (de + i) + "h"),
+        series: [{ nome: "Pedidos", cor: "var(--serie-receita)", valores: faixa.map(h => h.n) }],
+        eixo: v => inteiro.format(v),
+        inteiros: true,
+        dica: i => ({
+          titulo: (de + i) + "h às " + (de + i + 1) + "h",
+          linhas: [
+            { valor: inteiro.format(faixa[i].n), nome: faixa[i].n === 1 ? "pedido" : "pedidos" },
+            { valor: moeda.format(faixa[i].v), nome: "receita" }
+          ]
+        })
+      });
+      const pico = horas.reduce((m, h, i) => h.n > horas[m].n ? i : m, 0);
+      $("notaHoras").textContent = "Horário de pico: " + pico + "h às " + (pico + 1) + "h (" + horas[pico].n + (horas[pico].n === 1 ? " pedido)" : " pedidos)");
+    }
+
+    function desenharDespesas(a, iv) {
+      $("subDespesas").textContent = moeda.format(a.gasto) + " " + iv.nome;
+      const box = $("gCategorias");
+      box.textContent = "";
+      const cats = new Map();
+      a.despesas.forEach(x => cats.set(x.categoria, (cats.get(x.categoria) || 0) + x.valor));
+      const lista = [...cats].sort((x, y) => y[1] - x[1]);
+      if (!lista.length) box.appendChild(el("div", "vazio", "Nenhuma despesa lançada " + iv.nome + "."));
+      else barrasHorizontais(box, lista.map(([nome, v]) => ({
+        nome, valor: v, texto: moeda.format(v), cor: "var(--serie-despesa)",
+        dica: { titulo: nome, linhas: [
+          { valor: moeda.format(v), nome: "" },
+          { valor: Math.round(v / a.gasto * 100) + "%", nome: "das despesas" }
+        ] }
+      })));
+
+      const ul = $("listaDespesas");
+      ul.textContent = "";
+      a.despesas.slice(0, 30).forEach(x => {
+        const li = el("li");
+        const info = el("div", "d-info");
+        info.append(el("div", "d-desc", x.descricao), el("div", "d-meta", fmtData(x.data, { day: "2-digit", month: "2-digit", year: "numeric" }) + " · " + x.categoria));
+        const apagar = el("button", "btn-icone");
+        apagar.type = "button";
+        apagar.title = "Excluir despesa";
+        apagar.setAttribute("aria-label", "Excluir " + x.descricao);
+        apagar.innerHTML = ICONE_LIXO;
+        apagar.addEventListener("click", () => excluirDespesa(x));
+        li.append(info, el("div", "d-valor", moeda.format(x.valor)), apagar);
+        ul.appendChild(li);
+      });
+      if (a.despesas.length > 30) ul.appendChild(el("li", "nota", "Mostrando as 30 mais recentes. As demais estão na aba Despesas da planilha."));
+
+      const dl = $("categoriasDespesa");
+      dl.textContent = "";
+      new Set(CATEGORIAS_DESPESA.concat(dados.despesas.map(x => x.categoria))).forEach(c => { const o = el("option"); o.value = c; dl.appendChild(o); });
+    }
+
+    $("dData").value = hojeISO();
+    $("formDespesa").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const valor = lerValor($("dValor").value);
+      const erro = $("erroDespesa");
+      erro.textContent = "";
+      if (!(valor > 0)) return void (erro.textContent = "Digite um valor maior que zero.");
+      $("btnDespesa").disabled = true;
+      try {
+        const r = await chamarApi({
+          action: "despesa", senha,
+          descricao: $("dDescricao").value.trim(),
+          categoria: $("dCategoria").value.trim() || "Outros",
+          valor: valor.toFixed(2),
+          data: $("dData").value
+        });
+        if (!r.ok) return void (erro.textContent = mensagemErro(r));
+        toast("Despesa de " + moeda.format(valor) + " lançada");
+        $("dDescricao").value = ""; $("dValor").value = "";
+        await atualizar(false);
+      } catch {
+        erro.textContent = mensagemErro(null);
+      } finally {
+        $("btnDespesa").disabled = false;
+      }
+    });
+
+    async function excluirDespesa(x) {
+      if (!confirm("Excluir a despesa \"" + x.descricao + "\" de " + moeda.format(x.valor) + "?")) return;
+      try {
+        const r = await chamarApi({ action: "excluir_despesa", senha, id: x.id });
+        if (!r.ok) return toast(mensagemErro(r));
+        toast("Despesa excluída");
+        await atualizar(false);
+      } catch { toast(mensagemErro(null)); }
+    }
+
+    function desenharPedidos(a, iv) {
+      const pagos = a.pagos.length, nao = a.pedidos.length - pagos;
+      $("subPedidos").textContent = inteiro.format(a.pedidos.length) + " feitos " + iv.nome + " · " + pagos + " pagos · " + nao + " não pagos";
+      const termo = $("busca").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+      const lista = a.pedidos
+        .filter(p => filtroStatus === "todos" || (filtroStatus === "pago") === (p.status === "pago"))
+        .filter(p => !termo || (p.pedido + " " + p.pagador + " " + p.itens).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(termo))
+        .sort((x, y) => quando(y) - quando(x));
+      const tb = $("tPedidos");
+      tb.textContent = "";
+      lista.slice(0, limitePedidos).forEach(p => {
+        const tr = el("tr");
+        const st = el("span", "status " + (NOME_STATUS[p.status] ? p.status : "expirado"));
+        st.innerHTML = ICONE_STATUS[p.status] || ICONE_STATUS.expirado;
+        st.append(NOME_STATUS[p.status] || p.status || "—");
+        const tdSt = el("td"); tdSt.appendChild(st);
+        const t = quando(p);
+        tr.append(
+          el("td", "", p.pedido),
+          el("td", "quando", fmtData(t) + " " + fmtHora(t)),
+          el("td", "", p.pagador || "—"),
+          el("td", "itens", p.itens),
+          el("td", "num", moeda.format(p.valor)),
+          tdSt
+        );
+        tb.appendChild(tr);
+      });
+      $("pedidosVazio").hidden = lista.length > 0;
+      $("btnMais").hidden = lista.length <= limitePedidos;
+    }
+    $("altStatus").addEventListener("click", ev => {
+      const b = ev.target.closest("button");
+      if (!b) return;
+      filtroStatus = b.dataset.status;
+      limitePedidos = 50;
+      $("altStatus").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      desenhar();
+    });
+    $("busca").addEventListener("input", () => { limitePedidos = 50; desenhar(); });
+    $("btnMais").addEventListener("click", () => { limitePedidos += 100; desenhar(); });
+
+    // ---------- gráficos ----------
+    const SVG = "http://www.w3.org/2000/svg";
+    function svgEl(tag, attrs) {
+      const e = document.createElementNS(SVG, tag);
+      for (const k in attrs) e.setAttribute(k, attrs[k]);
+      return e;
+    }
+    function passoBonito(v) {
+      const e = Math.pow(10, Math.floor(Math.log10(v)));
+      const f = v / e;
+      return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e;
+    }
+
+    /** Colunas agrupadas: barras finas, ponta arredondada, base reta, 2px de folga entre barras vizinhas. */
+    function colunas(alvo, cfg) {
+      alvo._cfg = cfg;
+      alvo.textContent = "";
+      const W = Math.max(280, alvo.clientWidth), H = 220;
+      const m = { t: 10, r: 4, b: 24, l: 44 };
+      const pw = W - m.l - m.r, ph = H - m.t - m.b;
+      const n = cfg.rotulos.length, k = cfg.series.length;
+      const max = Math.max(1, ...cfg.series.flatMap(s => s.valores));
+      let passo = passoBonito(max / 4);
+      if (cfg.inteiros) passo = Math.max(1, Math.round(passo));
+      const topo = Math.ceil(max / passo) * passo;
+      const y = v => m.t + ph - v / topo * ph;
+
+      const svg = svgEl("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img" });
+      for (let v = 0; v <= topo + 1e-9; v += passo) {
+        svg.appendChild(svgEl("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: v === 0 ? "var(--eixo)" : "var(--grade)", "stroke-width": 1, "shape-rendering": "crispEdges" }));
+        const t = svgEl("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" });
+        t.textContent = cfg.eixo(v);
+        svg.appendChild(t);
+      }
+
+      const banda = pw / n;
+      const larg = Math.max(2, Math.min(24, (banda * 0.72 - 2 * (k - 1)) / k));
+      const grupo = larg * k + 2 * (k - 1);
+      const pular = Math.max(1, Math.ceil(42 / banda));
+      const faixas = [];
+      for (let i = 0; i < n; i++) {
+        const x0 = m.l + i * banda;
+        const faixa = svgEl("rect", { x: x0, y: m.t, width: banda, height: ph, class: "faixa", tabindex: 0 });
+        const dica = cfg.dica(i);
+        faixa.setAttribute("aria-label", dica.titulo + ": " + dica.linhas.map(l => l.valor + " " + l.nome).join(", "));
+        svg.appendChild(faixa);
+        faixas.push(faixa);
+        cfg.series.forEach((s, j) => {
+          const v = s.valores[i];
+          if (!(v > 0)) return;
+          const x = x0 + (banda - grupo) / 2 + j * (larg + 2);
+          const yt = y(v), base = y(0), r = Math.min(4, larg / 2, base - yt);
+          svg.appendChild(svgEl("path", {
+            d: `M${x},${base}V${yt + r}Q${x},${yt} ${x + r},${yt}H${x + larg - r}Q${x + larg},${yt} ${x + larg},${yt + r}V${base}Z`,
+            fill: s.cor, "pointer-events": "none"
+          }));
+        });
+        if (i % pular === 0) {
+          const t = svgEl("text", { x: x0 + banda / 2, y: H - 6, "text-anchor": "middle" });
+          t.textContent = cfg.rotulos[i];
+          svg.appendChild(t);
+        }
+        const mostrar = ev => {
+          faixas.forEach(f => f.classList.toggle("ativa", f === faixa));
+          mostrarDica(dica, ev, faixa);
+        };
+        faixa.addEventListener("pointermove", mostrar);
+        faixa.addEventListener("focus", mostrar);
+        faixa.addEventListener("pointerleave", () => { faixa.classList.remove("ativa"); esconderDica(); });
+        faixa.addEventListener("blur", () => { faixa.classList.remove("ativa"); esconderDica(); });
+      }
+      alvo.appendChild(svg);
+    }
+
+    /** Barras horizontais em HTML, com o valor na ponta. */
+    function barrasHorizontais(box, itens) {
+      const max = Math.max(...itens.map(i => i.valor), 1);
+      itens.forEach(i => {
+        const linha = el("div", "barra-linha");
+        linha.tabIndex = 0;
+        linha.setAttribute("aria-label", i.nome + ": " + i.dica.linhas.map(l => l.valor + " " + l.nome).join(", "));
+        const trilho = el("div", "barra-trilho");
+        const barra = el("div", "barra");
+        barra.style.background = i.cor;
+        barra.style.width = "calc((100% - 74px) * " + (i.valor / max).toFixed(4) + ")";
+        trilho.append(barra, el("span", "barra-valor", i.texto));
+        linha.append(el("div", "barra-nome", i.nome), trilho);
+        linha.title = i.nome;
+        const mostrar = ev => mostrarDica(i.dica, ev, linha);
+        linha.addEventListener("pointermove", mostrar);
+        linha.addEventListener("focus", mostrar);
+        linha.addEventListener("pointerleave", esconderDica);
+        linha.addEventListener("blur", esconderDica);
+        box.appendChild(linha);
+      });
+    }
+
+    function mostrarDica(d, ev, alvo) {
+      const box = $("dica");
+      box.textContent = "";
+      box.appendChild(el("div", "dica-titulo", d.titulo));
+      d.linhas.forEach(l => {
+        const linha = el("div", "dica-linha");
+        if (l.cor) { const i = el("i"); i.style.background = l.cor; linha.appendChild(i); }
+        linha.append(el("b", "", l.valor));
+        if (l.nome) linha.append(el("span", "", l.nome));
+        box.appendChild(linha);
+      });
+      box.hidden = false;
+      let x, y;
+      if (ev && ev.type === "pointermove") { x = ev.clientX; y = ev.clientY; }
+      else { const r = alvo.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + 8; }
+      const bw = box.offsetWidth, bh = box.offsetHeight;
+      let left = x + 14, top = y - bh - 12;
+      if (left + bw > innerWidth - 8) left = x - bw - 14;
+      if (left < 8) left = 8;
+      if (top < 8) top = y + 18;
+      box.style.left = left + "px";
+      box.style.top = top + "px";
+    }
+    function esconderDica() { $("dica").hidden = true; }
+    addEventListener("scroll", esconderDica, { passive: true });
+
+    // redesenha os gráficos de colunas quando a largura muda
+    let larguraAnterior = innerWidth;
+    addEventListener("resize", () => {
+      if (Math.abs(innerWidth - larguraAnterior) < 2) return;
+      larguraAnterior = innerWidth;
+      clearTimeout(desenhar.t);
+      desenhar.t = setTimeout(() => { ["gFluxo", "gHoras"].forEach(id => { const g = $(id); if (g._cfg && g.querySelector("svg")) colunas(g, g._cfg); }); }, 120);
+    });
+
+    // ---------- início ----------
+    (async function iniciar() {
+      await carregarPrecos();
+      try { senha = localStorage.getItem(CHAVE_SENHA) || sessionStorage.getItem(CHAVE_SENHA) || ""; } catch {}
+      if (!senha) return mostrarLogin();
+      $("telaPainel").hidden = false;
+      $("conteudo").classList.add("carregando");
+      try {
+        const r = await chamarApi({ action: "painel", senha });
+        if (!r.ok) {
+          if (r.erro === "senha") { try { localStorage.removeItem(CHAVE_SENHA); sessionStorage.removeItem(CHAVE_SENHA); } catch {} senha = ""; }
+          return mostrarLogin(mensagemErro(r));
+        }
+        abrirPainel(r);
+      } catch {
+        mostrarLogin(mensagemErro(null));
+      } finally {
+        $("conteudo").classList.remove("carregando");
+      }
+    })();
+  </script>
+</body>
+</html>
