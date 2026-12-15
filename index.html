@@ -2,374 +2,340 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0e10">
   <title>Rhuan Lanches</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg: #ffffff;
-      --surface: #f2f0eb;      /* fundo das fotos */
-      --surface-2: #f7f6f3;
-      --line: #e4e1da;
-      --text: #1a1a1a;
-      --muted: #77736b;
-      --black: #111111;
+      --bg: #0e0e10;
+      --surface: #18181b;
+      --surface-2: #222226;
+      --line: #2a2a2f;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #ff6b1a;
+      --accent-ink: #1a0b00;
+      --ok: #22c55e;
+      --zap: #1fa855;
+      --erro: #f87171;
+      --tile: #ffffff;          /* fundo das fotos dos produtos */
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-t: env(safe-area-inset-top, 0px);
     }
 
-    html, body { height: 100%; }
+    html { -webkit-text-size-adjust: 100%; }
     body {
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
+      min-height: 100vh;
       -webkit-font-smoothing: antialiased;
-      display: flex;
-      flex-direction: column;
+      -webkit-tap-highlight-color: transparent;
     }
+    button { font-family: inherit; cursor: pointer; }
+    svg { display: block; }
+    [hidden] { display: none !important; }
+
+    .app { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
 
     /* ---------- Topo ---------- */
     .topo {
-      background: var(--black);
-      color: #fff;
-      padding: 14px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      position: sticky;
-      top: 0;
-      z-index: 30;
+      gap: 12px;
+      padding: calc(20px + var(--safe-t)) 0 12px;
     }
     .marca {
-      font-size: 15px;
-      font-weight: 500;
-      letter-spacing: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 3px;
       text-transform: uppercase;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      color: var(--accent);
     }
-    .pix {
+    .saudacao { font-size: 24px; font-weight: 800; line-height: 1.2; margin-top: 6px; }
+    .btn-carrinho {
+      position: relative;
+      flex-shrink: 0;
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      transition: background .2s, border-color .2s, color .2s;
+    }
+    .btn-carrinho svg { width: 24px; height: 24px; }
+    .btn-carrinho.cheio { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-carrinho .badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      border: 2px solid var(--bg);
+      background: var(--text);
+      color: var(--bg);
+    }
+    .badge {
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .badge:empty, .badge[data-n="0"] { display: none; }
+
+    /* Busca */
+    .busca {
       display: flex;
       align-items: center;
-      gap: 12px;
-      flex-shrink: 0;
-    }
-    .pix-key {
-      font-size: 13px;
-      color: rgba(255,255,255,.75);
-      letter-spacing: .3px;
-    }
-    .pix-key b { color: #fff; font-weight: 500; margin-left: 4px; }
-    .pix button {
-      background: transparent;
-      color: #fff;
-      border: 1px solid rgba(255,255,255,.85);
-      border-radius: 4px;
-      padding: 7px 14px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background .2s, color .2s;
-    }
-    .pix button:hover { background: #fff; color: var(--black); }
-
-    /* ---------- Layout ---------- */
-    .layout {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 220px minmax(0, 1fr);
-      gap: 28px;
-      max-width: 1200px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 24px;
-    }
-
-    /* Lateral de categorias */
-    .cats {
-      display: flex;
-      flex-direction: column;
       gap: 10px;
+      height: 52px;
+      padding: 0 14px;
+      margin: 8px 0 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      color: var(--muted);
+      transition: border-color .2s;
+    }
+    .busca:focus-within { border-color: var(--accent); }
+    .busca svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .busca input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      background: none;
+      border: 0;
+      outline: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 16px;          /* 16px evita o zoom automático do iPhone */
+    }
+    .busca input::placeholder { color: var(--muted); }
+    .busca input::-webkit-search-cancel-button { filter: invert(1); }
+
+    /* Categorias */
+    .cats {
       position: sticky;
-      top: 76px;
-      align-self: start;
-      max-height: calc(100vh - 100px);
-      overflow-y: auto;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 12px 16px;
+      margin: 0 -16px;
+      background: rgba(14, 14, 16, .92);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
       scrollbar-width: none;
     }
     .cats::-webkit-scrollbar { display: none; }
-
     .cat {
+      flex: 0 0 auto;
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 8px;
-      height: 64px;
-      padding: 0 0 0 14px;
+      height: 46px;
+      padding: 0 18px 0 6px;
+      border-radius: 999px;
+      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 6px;
-      background: var(--surface-2);
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 500;
       color: var(--text);
-      text-align: left;
-      cursor: pointer;
-      overflow: hidden;
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
       transition: background .2s, color .2s, border-color .2s;
     }
-    .cat img {
-      height: 100%;
-      width: 56px;
-      object-fit: contain;
-      padding: 6px 6px 6px 0;
-      flex-shrink: 0;
+    .cat.sem-img { padding-left: 18px; }
+    .cat-img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--tile);
+      padding: 4px;
+      overflow: hidden;
     }
-    .cat:hover { border-color: #cfcbc2; }
-    .cat.ativa { background: var(--black); color: #fff; border-color: var(--black); }
+    .cat-img img { width: 100%; height: 100%; object-fit: contain; }
+    .cat.ativa { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 
-    /* Conteúdo */
-    .secao { margin-bottom: 40px; scroll-margin-top: 90px; }
-    .secao h2 {
-      font-size: 17px;
-      font-weight: 600;
-      margin-bottom: 16px;
-    }
-
+    /* ---------- Produtos ---------- */
+    .secao { padding-top: 12px; margin-bottom: 20px; scroll-margin-top: 70px; }
+    .secao h2 { font-size: 19px; font-weight: 800; margin-bottom: 12px; }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr));
-      gap: 24px 16px;
+      grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+      gap: 12px;
     }
-
-    .card { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-    .card-nome, .card-desc { overflow-wrap: anywhere; }
-    main { min-width: 0; }
-    .card-img {
+    .card {
+      display: flex;
+      gap: 14px;
+      padding: 12px;
       background: var(--surface);
-      border-radius: 6px;
-      aspect-ratio: 1 / 1;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      transition: border-color .2s, background-color .2s;
+    }
+    .card.no-carrinho { border-color: rgba(255, 107, 26, .6); background-color: #1f1712; }
+    .card-img {
+      flex: 0 0 100px;
+      height: 100px;
+      border-radius: 14px;
+      background: var(--tile);
+      padding: 8px;
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 14px;
-      overflow: hidden;
     }
-    .card-img img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      transition: transform .3s ease;
+    .card-img img { width: 100%; height: 100%; object-fit: contain; }
+    .card-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
     }
-    .card:hover .card-img img { transform: scale(1.04); }
-
     .card-nome {
-      font-size: 13px;
-      font-weight: 500;
-      line-height: 1.35;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
     .card-desc {
-      font-size: 12px;
+      font-size: 13px;
       color: var(--muted);
       line-height: 1.4;
-      margin-top: 2px;
+      margin-top: 4px;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .card-preco { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .card-rodape { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-preco { font-size: 18px; font-weight: 800; white-space: nowrap; }
 
-    .vazio { color: var(--muted); font-size: 14px; padding: 40px 0; }
-
-    /* ---------- Tablet ---------- */
-    @media (max-width: 1024px) {
-      .layout { grid-template-columns: 180px minmax(0, 1fr); gap: 20px; }
-      .grid { grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 20px 12px; }
+    .btn-mais {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--accent);
+      color: var(--accent-ink);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 16px rgba(255, 107, 26, .3);
+      transition: transform .1s;
     }
-
-    /* ---------- Mobile ---------- */
-    @media (max-width: 760px) {
-      .topo {
-        position: static;
-        flex-direction: column;
-        gap: 12px;
-        padding: 16px;
-      }
-      .marca { font-size: 14px; letter-spacing: 3px; max-width: 100%; }
-      .pix {
-        width: 100%;
-        justify-content: space-between;
-        border-top: 1px solid rgba(255,255,255,.15);
-        padding-top: 12px;
-      }
-
-      .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; }
-
-      .cats {
-        flex-direction: row;
-        position: sticky;
-        top: 0;
-        z-index: 20;
-        max-height: none;
-        overflow-x: auto;
-        overflow-y: hidden;
-        padding: 12px 16px;
-        background: #fff;
-        border-bottom: 1px solid var(--line);
-        gap: 8px;
-      }
-      .cat {
-        flex: 0 0 auto;
-        height: 44px;
-        padding: 0 4px 0 12px;
-        white-space: nowrap;
-      }
-      .cat img { width: 36px; padding: 4px 4px 4px 0; }
-
-      main { padding: 16px; }
-      .secao { scroll-margin-top: 80px; margin-bottom: 32px; }
-      /* Uma coluna: foto à esquerda, texto à direita */
-      .grid { grid-template-columns: minmax(0, 1fr) !important; gap: 0; }
-      .card {
-        flex-direction: row;
-        align-items: center;
-        gap: 14px;
-        padding: 14px 0;
-        border-bottom: 1px solid var(--line);
-      }
-      .grid .card:first-child { padding-top: 0; }
-      .grid .card:last-child { border-bottom: none; }
-      .card-img {
-        flex: 0 0 96px;
-        width: 96px;
-        height: 96px;
-        padding: 8px;
-      }
-      .card > div:last-child { flex: 1; min-width: 0; }
-      .card-nome { font-size: 14px; }
-      .card-preco { font-size: 14px; color: var(--text); margin-top: 6px; }
-      .card:hover .card-img img { transform: none; }
-    }
-
-    /* ---------- Toast ---------- */
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 24px;
-      transform: translate(-50%, 90px);
-      background: var(--black);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 500;
-      padding: 11px 18px;
-      border-radius: 6px;
-      transition: transform .25s, opacity .25s;
-      opacity: 0;
-      pointer-events: none;
-      z-index: 80;
-    }
-    .toast.show { transform: translate(-50%, 0); opacity: 1; }
-    body.tem-barra .toast { bottom: 96px; }
-
-    /* ---------- Botões de quantidade ---------- */
-    .card-acoes { margin-top: 8px; }
-    .btn-add {
-      width: 100%;
-      background: #fff;
-      color: var(--text);
-      border: 1px solid var(--line);
-      border-radius: 4px;
-      padding: 8px 10px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background .2s, color .2s, border-color .2s;
-    }
-    .btn-add:hover { background: var(--black); color: #fff; border-color: var(--black); }
+    .btn-mais svg { width: 22px; height: 22px; }
+    .btn-mais:active, .qtd button:active { transform: scale(.9); }
 
     .qtd {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      border: 1px solid var(--black);
-      border-radius: 4px;
-      overflow: hidden;
-      background: var(--black);
-      color: #fff;
+      height: 46px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-ink);
     }
     .qtd button {
-      background: transparent;
-      color: inherit;
+      width: 46px;
+      height: 46px;
       border: 0;
-      width: 36px;
-      height: 34px;
-      font-size: 18px;
-      line-height: 1;
-      cursor: pointer;
-      font-family: inherit;
+      background: none;
+      color: inherit;
+      display: grid;
+      place-items: center;
     }
-    .qtd button:hover { background: rgba(255,255,255,.12); }
-    .qtd span { font-size: 13px; font-weight: 600; min-width: 24px; text-align: center; }
-    .qtd.claro { background: #fff; color: var(--text); border-color: var(--line); }
-    .qtd.claro button:hover { background: var(--surface-2); }
+    .qtd button svg { width: 20px; height: 20px; }
+    .qtd span { min-width: 22px; text-align: center; font-size: 17px; font-weight: 800; }
+    .qtd.sutil { height: 42px; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
+    .qtd.sutil button { width: 42px; height: 40px; }
+
+    .vazio { color: var(--muted); font-size: 15px; line-height: 1.55; padding: 32px 8px; text-align: center; }
 
     /* ---------- Barra do carrinho ---------- */
+    body.tem-barra { padding-bottom: calc(104px + var(--safe-b)); }
+    body.tem-barra::after {          /* esmaece o conteúdo atrás da barra */
+      content: "";
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(96px + var(--safe-b));
+      background: linear-gradient(rgba(14, 14, 16, 0), var(--bg) 55%);
+      pointer-events: none;
+      z-index: 39;
+    }
     .barra {
       position: fixed;
-      left: 50%;
-      bottom: 16px;
-      transform: translate(-50%, 140%);
-      width: min(560px, calc(100% - 32px));
-      background: var(--black);
-      color: #fff;
+      left: 12px;
+      right: 12px;
+      bottom: calc(14px + var(--safe-b));
+      max-width: 560px;
+      margin: 0 auto;
+      height: 66px;
+      padding: 0 18px 0 12px;
       border: 0;
-      border-radius: 8px;
-      padding: 14px 18px;
+      border-radius: 20px;
+      background: var(--accent);
+      color: var(--accent-ink);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 500;
-      cursor: pointer;
-      box-shadow: 0 8px 24px rgba(0,0,0,.18);
-      transition: transform .25s;
+      font-size: 16px;
+      font-weight: 800;
+      box-shadow: 0 12px 30px rgba(255, 107, 26, .35), 0 2px 8px rgba(0, 0, 0, .5);
+      transform: translateY(calc(100% + 40px));
+      transition: transform .35s cubic-bezier(.2, .9, .3, 1.15);
       z-index: 40;
     }
-    .barra.show { transform: translate(-50%, 0); }
-    .barra .badge {
-      background: #fff;
-      color: var(--black);
-      border-radius: 999px;
-      min-width: 24px;
-      height: 24px;
-      padding: 0 7px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      font-weight: 600;
-      margin-right: 10px;
+    .barra.show { transform: none; }
+    .barra.pulo { animation: pulo .35s ease; }
+    @keyframes pulo { 40% { transform: scale(1.04); } }
+    .barra-esq, .barra-dir { display: flex; align-items: center; gap: 12px; }
+    .barra-dir { gap: 4px; }
+    .barra-dir svg { width: 20px; height: 20px; }
+    .barra-ico {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, .15);
+      display: grid;
+      place-items: center;
     }
-    body.tem-barra { padding-bottom: 84px; }
+    .barra-ico svg { width: 22px; height: 22px; }
+    .barra-ico .badge {
+      position: absolute;
+      top: -7px;
+      right: -7px;
+      background: var(--bg);
+      color: #fff;
+      border: 2px solid var(--accent);
+    }
 
     /* ---------- Painel (carrinho / pagamento) ---------- */
     .fundo {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,.4);
+      background: rgba(0, 0, 0, .65);
       opacity: 0;
       pointer-events: none;
       transition: opacity .25s;
@@ -378,200 +344,387 @@
     .fundo.show { opacity: 1; pointer-events: auto; }
     .painel {
       position: fixed;
-      top: 0;
+      left: 0;
       right: 0;
-      height: 100%;
-      width: min(420px, 100%);
-      background: #fff;
+      bottom: 0;
+      height: 94vh;
+      height: 94dvh;
+      background: var(--bg);
+      border-top: 1px solid var(--line);
+      border-radius: 26px 26px 0 0;
       display: flex;
       flex-direction: column;
-      transform: translateX(100%);
-      transition: transform .25s;
+      transform: translateY(100%);
+      transition: transform .32s cubic-bezier(.2, .8, .2, 1);
       z-index: 70;
     }
     .painel.show { transform: none; }
+    .painel::before {
+      content: "";
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      width: 42px;
+      height: 5px;
+      border-radius: 3px;
+      background: #3a3a40;
+      transform: translateX(-50%);
+    }
     .painel-topo {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 18px 20px;
-      border-bottom: 1px solid var(--line);
+      gap: 12px;
+      padding: 24px 20px 12px;
     }
-    .painel-topo h2 { font-size: 16px; font-weight: 600; }
+    .painel-topo h2 { font-size: 21px; font-weight: 800; }
     .fechar {
-      background: transparent;
-      border: 0;
-      font-size: 24px;
-      line-height: 1;
-      cursor: pointer;
-      color: var(--muted);
-      width: 32px;
-      height: 32px;
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--text);
+      display: grid;
+      place-items: center;
     }
-    .painel-corpo { flex: 1; overflow-y: auto; padding: 8px 20px; }
-    .painel-rodape { border-top: 1px solid var(--line); padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
-    .total { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; }
+    .fechar svg { width: 20px; height: 20px; }
+    .painel-corpo { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 16px; }
+    .painel-rodape {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 20px calc(14px + var(--safe-b));
+      border-top: 1px solid var(--line);
+      background: var(--bg);
+    }
+    .painel-rodape:empty { display: none; }
 
+    /* Botões grandes */
+    .btn {
+      width: 100%;
+      min-height: 56px;
+      padding: 0 18px;
+      border-radius: 16px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 17px;
+      font-weight: 800;
+      text-align: center;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform .1s, opacity .2s;
+    }
+    .btn svg { width: 20px; height: 20px; }
+    .btn:active { transform: scale(.98); }
+    .btn:disabled { opacity: .35; cursor: default; transform: none; }
+    .btn.sec { background: transparent; color: var(--text); border-color: var(--line); font-weight: 700; }
+    .btn.zap { background: var(--zap); border-color: var(--zap); color: #fff; }
+    .btn-link {
+      min-height: 44px;
+      padding: 0 12px;
+      align-self: center;
+      background: none;
+      border: 0;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 500;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    /* Itens do carrinho */
     .item {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 14px 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .item:last-child { border-bottom: none; }
-    .item-img {
-      flex: 0 0 56px;
-      height: 56px;
+      padding: 12px;
+      margin-bottom: 10px;
       background: var(--surface);
-      border-radius: 6px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+    .item-img {
+      flex: 0 0 64px;
+      height: 64px;
+      border-radius: 12px;
+      background: var(--tile);
       padding: 6px;
     }
     .item-img img { width: 100%; height: 100%; object-fit: contain; }
     .item-info { flex: 1; min-width: 0; }
-    .item-nome { font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
-    .item-preco { font-size: 12px; color: var(--muted); margin-top: 3px; }
-    .item .qtd { flex: 0 0 auto; }
-    .item .qtd button { width: 30px; height: 30px; }
+    .item-nome { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+    .item-preco { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .item-sub { font-size: 15px; font-weight: 800; margin-top: 4px; }
 
-    .btn {
-      width: 100%;
-      background: var(--black);
-      color: #fff;
-      border: 1px solid var(--black);
-      border-radius: 6px;
-      padding: 13px 16px;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 500;
-      cursor: pointer;
-      text-align: center;
-      text-decoration: none;
-      display: block;
+    .pagador {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 6px 12px 14px;
+      margin-top: 6px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
     }
-    .btn:disabled { opacity: .4; cursor: default; }
-    .btn.sec { background: #fff; color: var(--text); border-color: var(--line); }
-    .btn.zap { background: #1f8f4e; border-color: #1f8f4e; }
-    .link-limpar {
-      background: transparent;
+    .pagador-ico, .passo-ico {
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 107, 26, .14);
+      color: var(--accent);
+    }
+    .pagador-ico { width: 42px; height: 42px; border-radius: 50%; }
+    .pagador-ico svg { width: 20px; height: 20px; }
+    .pagador-info { flex: 1; min-width: 0; }
+    .pagador small { display: block; font-size: 12px; color: var(--muted); }
+    .pagador b { display: block; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pagador button {
+      min-height: 44px;
+      padding: 0 12px;
+      background: none;
       border: 0;
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 12px;
-      text-decoration: underline;
-      cursor: pointer;
-      align-self: center;
+      color: var(--accent);
+      font-size: 15px;
+      font-weight: 700;
     }
+
+    .total { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; color: var(--muted); }
+    .total strong { font-size: 24px; font-weight: 800; color: var(--text); }
+
+    /* Passo do nome */
+    .passo { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; }
+    .passo-ico { width: 64px; height: 64px; border-radius: 20px; }
+    .passo-ico svg { width: 30px; height: 30px; }
+    .passo h3 { font-size: 23px; font-weight: 800; line-height: 1.25; }
+    .passo p { font-size: 15px; color: var(--muted); line-height: 1.55; }
+    .passo p b { color: var(--text); font-weight: 600; }
+    .campo { display: flex; flex-direction: column; gap: 8px; }
+    .campo label { font-size: 14px; font-weight: 600; }
+    .campo input {
+      height: 58px;
+      padding: 0 16px;
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: 16px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 17px;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .campo input::placeholder { color: #6b6b73; }
+    .campo input:focus { border-color: var(--accent); }
+    .campo small { font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .campo.erro input { border-color: var(--erro); }
+    .campo.erro small { color: var(--erro); }
+    .dica {
+      display: flex;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .dica svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--accent); margin-top: 1px; }
 
     /* Pagamento */
-    .pg { display: flex; flex-direction: column; gap: 16px; padding: 12px 0 8px; }
-    .pg-valor { text-align: center; }
-    .pg-valor small { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .pg-valor strong { font-size: 26px; font-weight: 600; }
+    .pg { display: flex; flex-direction: column; gap: 16px; padding: 4px 0 8px; }
+    .pg-valor {
+      text-align: center;
+      padding: 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+    }
+    .pg-valor small { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    .pg-valor strong { font-size: 34px; font-weight: 800; }
     .pg-qr {
-      width: 220px;
+      width: 236px;
       max-width: 100%;
       margin: 0 auto;
-      padding: 10px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
+      padding: 14px;
+      background: #fff;
+      border-radius: 20px;
     }
-    .pg-qr svg { display: block; width: 100%; height: auto; }
-    .pg-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .pg-qr svg { width: 100%; height: auto; }
+    .pg-label { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
     .pg-codigo {
       width: 100%;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      line-height: 1.45;
-      color: var(--text);
-      background: var(--surface-2);
+      padding: 12px 14px;
+      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 10px;
+      border-radius: 14px;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.5;
       resize: none;
       word-break: break-all;
     }
-    .pg-passos { font-size: 13px; color: var(--muted); line-height: 1.6; padding-left: 18px; }
-    .pg-resumo { font-size: 12px; color: var(--muted); line-height: 1.6; border-top: 1px solid var(--line); padding-top: 12px; }
-    .pg-resumo b { color: var(--text); font-weight: 500; }
-
-    .campo { display: flex; flex-direction: column; gap: 6px; }
-    .campo label { font-size: 12px; color: var(--muted); }
-    .campo input {
-      font-family: inherit; font-size: 14px; color: var(--text);
-      border: 1px solid var(--line); border-radius: 6px; padding: 11px 12px; width: 100%;
+    .pg-passos { font-size: 14px; color: var(--muted); line-height: 1.75; padding-left: 20px; }
+    .pg-resumo {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.75;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
     }
-    .campo input:focus { outline: none; border-color: var(--black); }
-    .campo small { font-size: 11px; color: var(--muted); line-height: 1.4; }
-    .campo.erro input { border-color: #c0392b; }
-    .pg-nota { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; }
+    .pg-resumo b { color: var(--text); font-weight: 600; }
+    .pg-nota { font-size: 13px; color: var(--muted); text-align: center; line-height: 1.5; }
     .pg-status {
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      font-size: 13px; color: var(--text);
-      background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 14px;
+      background: rgba(34, 197, 94, .08);
+      border: 1px solid rgba(34, 197, 94, .3);
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.4;
     }
-    .pg-status .ponto { width: 8px; height: 8px; border-radius: 50%; background: #1f8f4e; animation: pulsa 1.2s ease-in-out infinite; flex-shrink: 0; }
-    @keyframes pulsa { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
-    .pg-ok { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0 4px; text-align: center; }
-    .pg-ok strong { font-size: 18px; font-weight: 600; }
-    .pg-ok span { font-size: 13px; color: var(--muted); }
+    .pg-status .ponto {
+      flex-shrink: 0;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--ok);
+      animation: pulsa 1.2s ease-in-out infinite;
+    }
+    @keyframes pulsa { 50% { opacity: .25; } }
+    .pg-ok { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 0 8px; text-align: center; }
     .pg-check {
-      width: 56px; height: 56px; border-radius: 50%; background: #1f8f4e; color: #fff;
-      display: flex; align-items: center; justify-content: center; font-size: 28px;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: var(--ok);
+      color: #06210f;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 0 12px rgba(34, 197, 94, .14);
+      margin-bottom: 8px;
     }
+    .pg-check svg { width: 44px; height: 44px; }
+    .pg-ok strong { font-size: 25px; font-weight: 800; }
+    .pg-ok span { font-size: 15px; color: var(--muted); }
 
-    @media (max-width: 760px) {
-      .card-acoes { margin-top: 10px; max-width: 160px; }
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + var(--safe-b));
+      max-width: calc(100% - 32px);
+      padding: 13px 18px;
+      border-radius: 14px;
+      background: #fff;
+      color: #111;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+      opacity: 0;
+      transform: translate(-50%, 16px);
+      transition: opacity .25s, transform .25s;
+      pointer-events: none;
+      z-index: 80;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    body.tem-barra .toast { bottom: calc(96px + var(--safe-b)); }
+    body.painel-aberto .toast { top: calc(16px + var(--safe-t)); bottom: auto; transform: translate(-50%, -16px); }
+    body.painel-aberto .toast.show { transform: translate(-50%, 0); }
+
+    /* ---------- Telas maiores ---------- */
+    @media (min-width: 761px) {
+      .app { padding: 0 24px; }
+      .topo { padding-top: 32px; }
+      .saudacao { font-size: 30px; }
+      .busca { max-width: 520px; }
+      .cats { margin: 0 -24px; padding: 14px 24px; }
       .painel {
-        top: auto;
-        bottom: 0;
-        width: 100%;
-        height: 88vh;
-        height: 88dvh;
-        border-radius: 14px 14px 0 0;
-        transform: translateY(100%);
+        top: 0;
+        left: auto;
+        width: 440px;
+        height: 100%;
+        border-top: 0;
+        border-left: 1px solid var(--line);
+        border-radius: 0;
+        transform: translateX(100%);
       }
+      .painel::before { display: none; }
+      .painel-topo { padding-top: 20px; }
+    }
+    @media (hover: hover) {
+      .cat:hover:not(.ativa), .btn-carrinho:hover:not(.cheio) { border-color: #3f3f46; }
+      .btn-mais:hover, .btn:hover:not(:disabled):not(.sec) { filter: brightness(1.08); }
     }
   </style>
 </head>
 <body>
 
-  <header class="topo">
-    <div class="marca" id="titulo">RHuan Lanches</div>
-    <div class="pix">
-      <div class="pix-key"><span>Pix</span><b id="pixKey"></b></div>
-      <button id="pixCopy">Copiar Pix</button>
-    </div>
-  </header>
+  <div class="app">
+    <header class="topo">
+      <div>
+        <div class="marca" id="titulo">Rhuan Lanches</div>
+        <h1 class="saudacao" id="saudacao">O que vai ser hoje?</h1>
+      </div>
+      <button class="btn-carrinho" id="btnCarrinho" type="button" aria-label="Abrir carrinho">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+        <span class="badge" id="icoQtd" data-n="0"></span>
+      </button>
+    </header>
 
-  <div class="layout">
-    <aside class="cats" id="cats"></aside>
+    <label class="busca">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="busca" type="search" placeholder="Buscar produtos" autocomplete="off" aria-label="Buscar produtos">
+    </label>
+
+    <nav class="cats" id="cats" aria-label="Categorias"></nav>
     <main id="conteudo"></main>
   </div>
 
   <button class="barra" id="barra" type="button">
-    <span><span class="badge" id="barraQtd">0</span><span id="barraRotulo">Ver carrinho</span></span>
-    <span id="barraTotal">R$ 0,00</span>
+    <span class="barra-esq">
+      <span class="barra-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+        <span class="badge" id="barraQtd" data-n="0"></span>
+      </span>
+      <span id="barraRotulo">Ver carrinho</span>
+    </span>
+    <span class="barra-dir">
+      <span id="barraTotal">R$ 0,00</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+    </span>
   </button>
 
   <div class="fundo" id="fundo"></div>
   <aside class="painel" id="painel" aria-hidden="true" role="dialog" aria-labelledby="painelTitulo">
     <div class="painel-topo">
       <h2 id="painelTitulo">Seu carrinho</h2>
-      <button class="fechar" id="fechar" aria-label="Fechar">&times;</button>
+      <button class="fechar" id="fechar" type="button" aria-label="Fechar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
     <div class="painel-corpo" id="painelCorpo"></div>
     <div class="painel-rodape" id="painelRodape"></div>
   </aside>
 
-  <div class="toast" id="toast">Chave Pix copiada</div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="vendor/qrcode.js"></script>
   <script>
     // ===== CONFIGURAÇÃO =====
     const TITULO = "Rhuan Lanches";
-    const PIX_KEY = "61998240924";
-    const PIX_KEY_EXIBICAO = "(61) 99824-0924";
     const ARQUIVO_JSON = "produtos.json";
 
     // Dados do recebedor usados no Pix Copia e Cola (sem acentos, padrão do Banco Central)
@@ -597,10 +750,20 @@
     const PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M32 66l13-15 9 10 7-7 9 12z" fill="#d9d5cc"/><circle cx="61" cy="40" r="5" fill="#d9d5cc"/></svg>'
     );
+    const ICONE = {
+      mais: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+      menos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg>',
+      lixo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>',
+      pessoa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+      info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+      check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+      copiar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>'
+    };
     const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
     const SEM_CATEGORIA = "Produtos";
 
     const slug = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-");
+    const normalizar = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
     function agrupar(lista) {
       const grupos = new Map();
@@ -621,36 +784,32 @@
       return img;
     }
 
-    function criarCard(p) {
-      const card = document.createElement("article");
-      card.className = "card";
+    function el(tag, classe, texto) {
+      const e = document.createElement(tag);
+      if (classe) e.className = classe;
+      if (texto !== undefined) e.textContent = texto;
+      return e;
+    }
 
-      const box = document.createElement("div");
-      box.className = "card-img";
+    function criarCard(p) {
+      const card = el("article", "card");
+      card.dataset.nome = p.nome || "";
+      card.dataset.busca = normalizar(p.nome + " " + (p.descricao || ""));
+
+      const box = el("div", "card-img");
       box.appendChild(imagem(p.imagem, p.nome));
 
-      const info = document.createElement("div");
-      const nome = document.createElement("h3");
-      nome.className = "card-nome";
-      nome.textContent = p.nome || "";
-      info.appendChild(nome);
+      const info = el("div", "card-info");
+      const topo = el("div");
+      topo.appendChild(el("h3", "card-nome", p.nome || ""));
+      if (p.descricao) topo.appendChild(el("p", "card-desc", p.descricao));
 
-      if (p.descricao) {
-        const d = document.createElement("p");
-        d.className = "card-desc";
-        d.textContent = p.descricao;
-        info.appendChild(d);
-      }
-
-      const preco = document.createElement("div");
-      preco.className = "card-preco";
-      preco.textContent = moeda.format(Number(p.preco) || 0);
-      info.appendChild(preco);
-
-      const acoes = document.createElement("div");
-      acoes.className = "card-acoes";
+      const rodape = el("div", "card-rodape");
+      rodape.appendChild(el("div", "card-preco", moeda.format(Number(p.preco) || 0)));
+      const acoes = el("div", "card-acoes");
       acoes.dataset.nome = p.nome || "";
-      info.appendChild(acoes);
+      rodape.appendChild(acoes);
+      info.append(topo, rodape);
       desenharAcoes(acoes);
 
       card.append(box, info);
@@ -672,6 +831,7 @@
       } catch {}
     }
 
+    let ultimoN = 0;
     function alterarQtd(nome, delta) {
       const q = Math.max(0, (carrinho.get(nome) || 0) + delta);
       if (q) carrinho.set(nome, q); else carrinho.delete(nome);
@@ -693,60 +853,96 @@
       let n = 0; carrinho.forEach(q => n += q); return n;
     }
 
-    function criarStepper(nome, claro) {
-      const box = document.createElement("div");
-      box.className = "qtd" + (claro ? " claro" : "");
-      const menos = document.createElement("button");
+    function criarStepper(nome, sutil) {
+      const box = el("div", "qtd" + (sutil ? " sutil" : ""));
+      const q = carrinho.get(nome) || 0;
+      const menos = el("button");
       menos.type = "button";
-      menos.textContent = "−";
+      menos.innerHTML = q === 1 && sutil ? ICONE.lixo : ICONE.menos;
       menos.setAttribute("aria-label", "Remover um " + nome);
       menos.onclick = () => alterarQtd(nome, -1);
-      const n = document.createElement("span");
-      n.textContent = carrinho.get(nome) || 0;
-      const mais = document.createElement("button");
+      const mais = el("button");
       mais.type = "button";
-      mais.textContent = "+";
+      mais.innerHTML = ICONE.mais;
       mais.setAttribute("aria-label", "Adicionar mais um " + nome);
       mais.onclick = () => alterarQtd(nome, 1);
-      box.append(menos, n, mais);
+      box.append(menos, el("span", "", q), mais);
       return box;
     }
 
-    function desenharAcoes(el) {
-      const nome = el.dataset.nome;
-      el.innerHTML = "";
-      if (carrinho.get(nome)) {
-        el.appendChild(criarStepper(nome));
+    function desenharAcoes(acoes) {
+      const nome = acoes.dataset.nome;
+      const q = carrinho.get(nome) || 0;
+      acoes.innerHTML = "";
+      acoes.closest(".card")?.classList.toggle("no-carrinho", q > 0);
+      if (q) {
+        acoes.appendChild(criarStepper(nome));
       } else {
-        const b = document.createElement("button");
+        const b = el("button", "btn-mais");
         b.type = "button";
-        b.className = "btn-add";
-        b.textContent = "Adicionar";
+        b.innerHTML = ICONE.mais;
+        b.setAttribute("aria-label", "Adicionar " + nome);
         b.onclick = () => alterarQtd(nome, 1);
-        el.appendChild(b);
+        acoes.appendChild(b);
       }
     }
 
     function atualizarTudo() {
       document.querySelectorAll(".card-acoes").forEach(desenharAcoes);
       const n = qtdCarrinho();
-      document.getElementById("barraQtd").textContent = n;
+      for (const id of ["barraQtd", "icoQtd"]) {
+        const b = document.getElementById(id);
+        b.textContent = n;
+        b.dataset.n = n;
+      }
+      document.getElementById("btnCarrinho").classList.toggle("cheio", n > 0);
       document.getElementById("barraTotal").textContent = moeda.format(totalCarrinho());
       const emPagamento = pag && (pag.status === "aguardando" || pag.status === "manual");
-      document.getElementById("barraRotulo").textContent = emPagamento ? "Ver pagamento" : "Ver carrinho";
-      const mostrar = n > 0 && !painelAberto;
-      document.getElementById("barra").classList.toggle("show", mostrar);
+      document.getElementById("barraRotulo").textContent =
+        emPagamento ? "Ver pagamento" : n === 1 ? "1 item · Ver carrinho" : n + " itens · Ver carrinho";
+
+      const barra = document.getElementById("barra");
+      barra.classList.toggle("show", n > 0 && !painelAberto);
+      if (n > ultimoN && n > 1) {         // pulinho ao adicionar
+        barra.classList.remove("pulo");
+        void barra.offsetWidth;
+        barra.classList.add("pulo");
+      }
+      ultimoN = n;
       document.body.classList.toggle("tem-barra", n > 0);
       if (painelAberto && etapa === "carrinho") desenharCarrinho();
     }
 
+    // ----- Nome do pagador (obrigatório) -----
+    const CHAVE_NOME = "pagador-" + slug(TITULO);
+    let nomePagador = "";
+    try { nomePagador = localStorage.getItem(CHAVE_NOME) || ""; } catch {}
+
+    // Nome e sobrenome: pelo menos duas palavras com duas letras ou mais
+    function nomeValido(n) {
+      const partes = String(n || "").trim().split(/\s+/).filter(p => p.replace(/[^\p{L}]/gu, "").length >= 2);
+      return partes.length >= 2;
+    }
+    function salvarNome(n) {
+      nomePagador = n.trim().replace(/\s+/g, " ");
+      try { localStorage.setItem(CHAVE_NOME, nomePagador); } catch {}
+      atualizarSaudacao();
+    }
+    function atualizarSaudacao() {
+      const primeiro = nomeValido(nomePagador) ? nomePagador.split(" ")[0] : "";
+      document.getElementById("saudacao").textContent = primeiro ? "Olá, " + primeiro + "! O que vai ser hoje?" : "O que vai ser hoje?";
+    }
+
     // ----- Painel -----
     let painelAberto = false;
-    let etapa = "carrinho";
+    let etapa = "carrinho";   // "nome" | "carrinho" | "pagamento" | "erro"
     const painel = document.getElementById("painel");
     const fundo = document.getElementById("fundo");
     const corpo = document.getElementById("painelCorpo");
     const rodape = document.getElementById("painelRodape");
+
+    function titulo(t) { document.getElementById("painelTitulo").textContent = t; }
+    function limparPainel() { corpo.innerHTML = ""; rodape.innerHTML = ""; corpo.scrollTop = 0; }
 
     function abrirPainel() {
       painelAberto = true;
@@ -755,13 +951,14 @@
         desenharPagamento();
       } else {
         pag = null;
-        etapa = "carrinho";
-        desenharCarrinho();
+        if (nomeValido(nomePagador)) { etapa = "carrinho"; desenharCarrinho(); }
+        else desenharNome(false);
       }
       painel.classList.add("show");
       fundo.classList.add("show");
       painel.setAttribute("aria-hidden", "false");
       document.body.style.overflow = "hidden";
+      document.body.classList.add("painel-aberto");
       atualizarTudo();
     }
     function fecharPainel() {
@@ -770,93 +967,116 @@
       fundo.classList.remove("show");
       painel.setAttribute("aria-hidden", "true");
       document.body.style.overflow = "";
+      document.body.classList.remove("painel-aberto");
       atualizarTudo();
     }
 
+    // Primeira vez no carrinho: pede o nome que aparece na conta do banco
+    function desenharNome(podeVoltar) {
+      etapa = "nome";
+      titulo(podeVoltar ? "Alterar nome" : "Antes de continuar");
+      limparPainel();
+
+      const passo = el("div", "passo");
+      const ico = el("div", "passo-ico");
+      ico.innerHTML = ICONE.pessoa;
+      const txt = el("p");
+      txt.innerHTML = "Informe o nome <b>exatamente como aparece na conta do banco</b> que vai pagar o Pix. É por ele que confirmamos o seu pagamento automaticamente.";
+
+      const campo = el("div", "campo");
+      const lb = el("label", "", "Nome e sobrenome");
+      lb.htmlFor = "nomePagador";
+      const inp = el("input");
+      inp.id = "nomePagador";
+      inp.type = "text";
+      inp.autocomplete = "name";
+      inp.autocapitalize = "words";
+      inp.enterKeyHint = "done";
+      inp.maxLength = 60;
+      inp.placeholder = "Ex.: Thiago Ferreira";
+      inp.value = nomePagador;
+      const ajuda = el("small", "", "Use o primeiro e o último nome do titular da conta.");
+      campo.append(lb, inp, ajuda);
+
+      const dica = el("div", "dica");
+      dica.innerHTML = ICONE.info + "<span></span>";
+      dica.querySelector("span").textContent = "Se outra pessoa for pagar por você, coloque o nome dela. Com um nome diferente, o pagamento não é confirmado na hora.";
+
+      passo.append(ico, el("h3", "", "Qual é o nome do titular da conta?"), txt, campo, dica);
+      corpo.appendChild(passo);
+
+      const ok = el("button", "btn", "Continuar");
+      ok.disabled = !nomeValido(inp.value);
+      const enviar = () => {
+        if (!nomeValido(inp.value)) {
+          campo.classList.add("erro");
+          ajuda.textContent = "Digite nome e sobrenome (ex.: Thiago Ferreira).";
+          inp.focus();
+          return;
+        }
+        salvarNome(inp.value);
+        etapa = "carrinho";
+        desenharCarrinho();
+      };
+      inp.oninput = () => {
+        ok.disabled = !nomeValido(inp.value);
+        if (campo.classList.contains("erro") && nomeValido(inp.value)) {
+          campo.classList.remove("erro");
+          ajuda.textContent = "Use o primeiro e o último nome do titular da conta.";
+        }
+      };
+      inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); enviar(); } };
+      ok.onclick = enviar;
+      rodape.appendChild(ok);
+      if (podeVoltar) rodape.appendChild(botao("Voltar ao carrinho", "btn-link", () => { etapa = "carrinho"; desenharCarrinho(); }));
+      setTimeout(() => { if (etapa === "nome" && !inp.value) inp.focus(); }, 350);
+    }
+
     function desenharCarrinho() {
-      document.getElementById("painelTitulo").textContent = "Seu carrinho";
-      corpo.innerHTML = "";
-      rodape.innerHTML = "";
+      titulo("Seu carrinho");
+      limparPainel();
       const itens = itensCarrinho();
 
       if (!itens.length) {
-        corpo.innerHTML = '<p class="vazio">Seu carrinho está vazio.</p>';
-        const voltar = document.createElement("button");
-        voltar.className = "btn sec";
-        voltar.textContent = "Continuar comprando";
-        voltar.onclick = fecharPainel;
-        rodape.appendChild(voltar);
+        corpo.appendChild(el("p", "vazio", "Seu carrinho está vazio. Toque no + dos produtos para adicionar."));
+        rodape.appendChild(botao("Ver produtos", "btn", fecharPainel));
         return;
       }
 
       itens.forEach(i => {
-        const linha = document.createElement("div");
-        linha.className = "item";
-        const img = document.createElement("div");
-        img.className = "item-img";
+        const linha = el("div", "item");
+        const img = el("div", "item-img");
         img.appendChild(imagem(i.imagem, i.nome));
-        const info = document.createElement("div");
-        info.className = "item-info";
-        const nome = document.createElement("div");
-        nome.className = "item-nome";
-        nome.textContent = i.nome;
-        const preco = document.createElement("div");
-        preco.className = "item-preco";
-        preco.textContent = i.qtd + " × " + moeda.format(i.preco) + " = " + moeda.format(i.preco * i.qtd);
-        info.append(nome, preco);
+        const info = el("div", "item-info");
+        info.append(
+          el("div", "item-nome", i.nome),
+          el("div", "item-preco", moeda.format(i.preco) + " cada"),
+          el("div", "item-sub", moeda.format(i.preco * i.qtd))
+        );
         linha.append(img, info, criarStepper(i.nome, true));
         corpo.appendChild(linha);
       });
 
-      const total = document.createElement("div");
-      total.className = "total";
-      total.innerHTML = "<span>Total</span><span></span>";
-      total.lastChild.textContent = moeda.format(totalCarrinho());
+      const pagador = el("div", "pagador");
+      const pIco = el("div", "pagador-ico");
+      pIco.innerHTML = ICONE.pessoa;
+      const pInfo = el("div", "pagador-info");
+      pInfo.append(el("small", "", "Pix será pago por"), el("b", "", nomePagador));
+      pagador.append(pIco, pInfo, botao("Alterar", "", () => desenharNome(true)));
+      corpo.appendChild(pagador);
 
-      const confirmar = document.createElement("button");
-      confirmar.className = "btn";
-      confirmar.textContent = "Confirmar pedido";
-      confirmar.onclick = confirmarPedido;
-
-      const limpar = document.createElement("button");
-      limpar.className = "link-limpar";
-      limpar.textContent = "Esvaziar carrinho";
-      limpar.onclick = () => { carrinho.clear(); salvarCarrinho(); atualizarTudo(); };
-
-      if (API_URL) {
-        const campo = document.createElement("div");
-        campo.className = "campo";
-        campo.id = "campoNome";
-        const lb = document.createElement("label");
-        lb.htmlFor = "nomePagador";
-        lb.textContent = "Nome de quem vai pagar o Pix";
-        const inp = document.createElement("input");
-        inp.id = "nomePagador";
-        inp.type = "text";
-        inp.autocomplete = "name";
-        inp.maxLength = 60;
-        inp.placeholder = "Como aparece na conta do banco";
-        inp.value = nomePagador;
-        inp.oninput = () => {
-          nomePagador = inp.value;
-          campo.classList.remove("erro");
-          try { localStorage.setItem(CHAVE_NOME, nomePagador); } catch {}
-        };
-        const dica = document.createElement("small");
-        dica.textContent = "É assim que identificamos o seu pagamento automaticamente. Use o nome da conta que vai pagar.";
-        campo.append(lb, inp, dica);
-        rodape.append(total, campo, confirmar, limpar);
-      } else {
-        rodape.append(total, confirmar, limpar);
-      }
+      const total = el("div", "total");
+      total.append(el("span", "", "Total"), el("strong", "", moeda.format(totalCarrinho())));
+      rodape.append(
+        total,
+        botao("Ir para o pagamento", "btn", confirmarPedido),
+        botao("Esvaziar carrinho", "btn-link", () => { carrinho.clear(); salvarCarrinho(); atualizarTudo(); })
+      );
     }
 
     // ----- Pagamento -----
     const CHAVE_PEDIDO = "pedido-" + slug(TITULO);
-    const CHAVE_NOME = "pagador-" + slug(TITULO);
-    let nomePagador = "";
-    try { nomePagador = localStorage.getItem(CHAVE_NOME) || ""; } catch {}
-    let pag = null;      // { pedido, valor, total, codigo, itens, auto, aviso, status, expiraEm }
+    let pag = null;      // { pedido, valor, total, codigo, itens, auto, aviso, status, expiraEm, pagador }
     let pagTimer = null; // status: "aguardando" | "manual" | "pago" | "expirado"
 
     function salvarPag() {
@@ -878,32 +1098,17 @@
     }
 
     function telaMensagem(texto, voltar) {
-      document.getElementById("painelTitulo").textContent = "Pagamento via Pix";
-      corpo.innerHTML = "";
-      rodape.innerHTML = "";
-      const p = document.createElement("p");
-      p.className = "vazio";
-      p.textContent = texto;
-      corpo.appendChild(p);
-      if (voltar) {
-        const b = document.createElement("button");
-        b.className = "btn sec";
-        b.textContent = "Voltar ao carrinho";
-        b.onclick = () => { etapa = "carrinho"; desenharCarrinho(); };
-        rodape.appendChild(b);
-      }
+      titulo("Pagamento via Pix");
+      limparPainel();
+      corpo.appendChild(el("p", "vazio", texto));
+      if (voltar) rodape.appendChild(botao("Voltar ao carrinho", "btn sec", () => { etapa = "carrinho"; desenharCarrinho(); }));
     }
 
     async function confirmarPedido() {
       const itens = itensCarrinho();
       const total = totalCarrinho();
       if (!itens.length || total <= 0) return;
-
-      if (API_URL && nomePagador.trim().length < 3) {
-        const c = document.getElementById("campoNome");
-        if (c) { c.classList.add("erro"); c.querySelector("input").focus(); }
-        return avisar("Informe o nome de quem vai pagar o Pix");
-      }
+      if (!nomeValido(nomePagador)) return desenharNome(false);
 
       descartarPag();
       etapa = "pagamento";
@@ -914,7 +1119,7 @@
         try {
           const r = await chamarApi({
             action: "criar",
-            nome: nomePagador.trim(),
+            nome: nomePagador,
             itens: JSON.stringify(itens.map(i => ({ nome: i.nome, qtd: i.qtd, preco: i.preco })))
           });
           if (r.ok) {
@@ -923,8 +1128,7 @@
             etapa = "erro";
             return telaMensagem("Há muitos pedidos aguardando pagamento agora. Tente novamente em alguns minutos.", true);
           } else if (r.erro === "nome_invalido") {
-            etapa = "erro";
-            return telaMensagem("Informe o nome de quem vai pagar o Pix para identificarmos o pagamento.", true);
+            return desenharNome(true);
           } else if (r.erro === "produto_desconhecido" || r.erro === "itens_invalidos") {
             etapa = "erro";
             return telaMensagem("Algum item do carrinho não está mais disponível. Atualize a página e tente de novo.", true);
@@ -939,7 +1143,7 @@
       if (etapa !== "pagamento") return; // o usuário saiu da tela enquanto o pedido era criado
 
       pag = {
-        pedido, valor, total, auto, aviso, expiraEm, pagador: nomePagador.trim(),
+        pedido, valor, total, auto, aviso, expiraEm, pagador: nomePagador,
         status: auto ? "aguardando" : "manual",
         itens: itens.map(i => ({ nome: i.nome, qtd: i.qtd, preco: i.preco })),
         codigo: gerarPixCopiaECola({ chave: PIX_CHAVE_BRCODE, nome: PIX_NOME, cidade: PIX_CIDADE, valor, txid: pedido })
@@ -984,69 +1188,57 @@
     }
 
     function resumoPedido(p) {
-      const resumo = document.createElement("div");
-      resumo.className = "pg-resumo";
+      const resumo = el("div", "pg-resumo");
       resumo.innerHTML = "<div>Pedido <b></b></div>";
       resumo.querySelector("b").textContent = p.pedido;
-      p.itens.forEach(i => {
-        const d = document.createElement("div");
-        d.textContent = i.qtd + "× " + i.nome + " — " + moeda.format(i.preco * i.qtd);
-        resumo.appendChild(d);
-      });
+      p.itens.forEach(i => resumo.appendChild(el("div", "", i.qtd + "× " + i.nome + " — " + moeda.format(i.preco * i.qtd))));
       return resumo;
     }
 
     function botaoZap(p) {
       if (!WHATSAPP) return null;
       const linhas = [
-        "Olá! Fiz o pedido " + p.pedido + ":",
+        "Olá! Fiz o pedido " + p.pedido + (p.pagador ? " (" + p.pagador + ")" : "") + ":",
         ...p.itens.map(i => "• " + i.qtd + "x " + i.nome + " — " + moeda.format(i.preco * i.qtd)),
         "Total: " + moeda.format(p.valor),
         "Segue o comprovante do Pix."
       ];
-      const a = document.createElement("a");
-      a.className = "btn zap";
+      const a = el("a", "btn zap", "Enviar comprovante no WhatsApp");
       a.target = "_blank";
       a.rel = "noopener";
       a.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(linhas.join("\n"));
-      a.textContent = "Enviar comprovante no WhatsApp";
       return a;
     }
 
     function botao(texto, classe, fn) {
-      const b = document.createElement("button");
-      b.className = classe;
-      b.textContent = texto;
+      const b = el("button", classe, texto);
+      b.type = "button";
       b.onclick = fn;
       return b;
     }
 
     function desenharPagamento() {
       const p = pag;
-      document.getElementById("painelTitulo").textContent = p.status === "pago" ? "Pedido confirmado" : "Pagamento via Pix";
-      corpo.innerHTML = "";
-      rodape.innerHTML = "";
-      corpo.scrollTop = 0;
-
-      const pg = document.createElement("div");
-      pg.className = "pg";
+      titulo(p.status === "pago" ? "Pedido confirmado" : "Pagamento via Pix");
+      limparPainel();
+      const pg = el("div", "pg");
 
       if (p.status === "pago") {
-        const ok = document.createElement("div");
-        ok.className = "pg-ok";
-        ok.innerHTML = '<div class="pg-check">✓</div><strong>Pagamento confirmado</strong><span></span>';
-        ok.querySelector("span").textContent = "Pedido " + p.pedido + " · " + moeda.format(p.valor);
+        const ok = el("div", "pg-ok");
+        const check = el("div", "pg-check");
+        check.innerHTML = ICONE.check;
+        ok.append(check, el("strong", "", "Pagamento confirmado!"), el("span", "", "Pedido " + p.pedido + " · " + moeda.format(p.valor)));
         pg.append(ok, resumoPedido(p));
         corpo.appendChild(pg);
-        rodape.appendChild(botao("Fechar", "btn", () => { descartarPag(); fecharPainel(); }));
+        rodape.appendChild(botao("Continuar comprando", "btn", () => { descartarPag(); fecharPainel(); }));
         return;
       }
 
       if (p.status === "expirado") {
-        const msg = document.createElement("p");
-        msg.className = "vazio";
-        msg.textContent = "Este pedido expirou. Volte ao carrinho para gerar um novo pagamento. Se você já pagou, envie o comprovante pelo WhatsApp.";
-        pg.append(msg, resumoPedido(p));
+        pg.append(
+          el("p", "vazio", "Este pedido expirou. Volte ao carrinho para gerar um novo pagamento. Se você já pagou, envie o comprovante pelo WhatsApp."),
+          resumoPedido(p)
+        );
         corpo.appendChild(pg);
         const zap = botaoZap(p);
         if (zap) rodape.appendChild(zap);
@@ -1054,78 +1246,54 @@
         return;
       }
 
-      const valor = document.createElement("div");
-      valor.className = "pg-valor";
-      valor.innerHTML = "<small>Pague exatamente</small><strong></strong>";
-      valor.querySelector("strong").textContent = moeda.format(p.valor);
+      const valor = el("div", "pg-valor");
+      valor.append(el("small", "", "Pague exatamente"), el("strong", "", moeda.format(p.valor)));
       pg.appendChild(valor);
 
-      const ajuste = Math.round((p.valor - p.total) * 100);
-      if (p.auto && ajuste > 0) {
-        const nota = document.createElement("div");
-        nota.className = "pg-nota";
-        nota.textContent = "Inclui " + moeda.format(ajuste / 100) + " para identificar o seu pagamento automaticamente.";
-        pg.appendChild(nota);
-      }
-      if (p.auto && p.pagador) {
-        const nota = document.createElement("div");
-        nota.className = "pg-nota";
-        nota.textContent = "Pague com a conta em nome de " + p.pagador + ", para o pagamento ser identificado automaticamente.";
-        pg.appendChild(nota);
-      }
       if (p.auto) {
-        const st = document.createElement("div");
-        st.className = "pg-status";
-        st.innerHTML = '<span class="ponto"></span><span>Aguardando pagamento… esta tela atualiza sozinha.</span>';
+        const st = el("div", "pg-status");
+        st.append(el("span", "ponto"), el("span", "", "Aguardando pagamento… esta tela atualiza sozinha."));
         pg.appendChild(st);
       }
-      if (p.aviso) {
-        const nota = document.createElement("div");
-        nota.className = "pg-nota";
-        nota.textContent = p.aviso;
-        pg.appendChild(nota);
+      if (p.auto && p.pagador) {
+        pg.appendChild(el("div", "pg-nota", "Pague com a conta em nome de " + p.pagador + ", para o pagamento ser identificado automaticamente."));
       }
+      if (p.aviso) pg.appendChild(el("div", "pg-nota", p.aviso));
 
-      const qr = document.createElement("div");
-      qr.className = "pg-qr";
       try {
         const q = qrcode(0, "M");
         q.addData(p.codigo);
         q.make();
+        const qr = el("div", "pg-qr");
         qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
         pg.appendChild(qr);
       } catch {}
 
-      const blocoCodigo = document.createElement("div");
-      const label = document.createElement("div");
-      label.className = "pg-label";
-      label.textContent = "Pix Copia e Cola";
-      const area = document.createElement("textarea");
-      area.className = "pg-codigo";
+      const blocoCodigo = el("div");
+      const area = el("textarea", "pg-codigo");
       area.readOnly = true;
-      area.rows = 5;
+      area.rows = 4;
       area.value = p.codigo;
       area.onclick = () => area.select();
-      blocoCodigo.append(label, area);
+      blocoCodigo.append(el("div", "pg-label", "Pix Copia e Cola"), area);
       pg.appendChild(blocoCodigo);
 
-      const passos = document.createElement("ol");
-      passos.className = "pg-passos";
-      ["Copie o código acima (ou leia o QR Code).",
+      const passos = el("ol", "pg-passos");
+      ["Toque em “Copiar código Pix”.",
        "No app do seu banco, escolha Pix › Pix Copia e Cola.",
-       "Confira o valor e o recebedor, e confirme o pagamento."].forEach(t => {
-        const li = document.createElement("li"); li.textContent = t; passos.appendChild(li);
-      });
+       "Confira o valor e o recebedor, e confirme o pagamento."].forEach(t => passos.appendChild(el("li", "", t)));
       pg.append(passos, resumoPedido(p));
       corpo.appendChild(pg);
 
-      rodape.appendChild(botao("Copiar código Pix", "btn", () => copiarTexto(p.codigo, "Código Pix copiado")));
+      const copiar = botao("Copiar código Pix", "btn", () => copiarTexto(p.codigo, "Código Pix copiado"));
+      copiar.insertAdjacentHTML("afterbegin", ICONE.copiar);
+      rodape.appendChild(copiar);
       if (!p.auto) {
         const zap = botaoZap(p);
         if (zap) rodape.appendChild(zap);
         rodape.appendChild(botao("Já paguei — novo pedido", "btn sec", () => { descartarPag(); carrinho.clear(); salvarCarrinho(); fecharPainel(); }));
       }
-      rodape.appendChild(botao(p.auto ? "Cancelar e editar o carrinho" : "Voltar e editar o carrinho", "link-limpar",
+      rodape.appendChild(botao(p.auto ? "Cancelar e editar o carrinho" : "Voltar e editar o carrinho", "btn-link",
         () => { descartarPag(); etapa = "carrinho"; desenharCarrinho(); atualizarTudo(); }));
     }
 
@@ -1189,10 +1357,12 @@
     }
 
     document.getElementById("barra").onclick = abrirPainel;
+    document.getElementById("btnCarrinho").onclick = abrirPainel;
     document.getElementById("fechar").onclick = fecharPainel;
     fundo.onclick = fecharPainel;
     document.addEventListener("keydown", e => { if (e.key === "Escape" && painelAberto) fecharPainel(); });
 
+    // ===== LISTA DE PRODUTOS =====
     function render(lista) {
       const main = document.getElementById("conteudo");
       const cats = document.getElementById("cats");
@@ -1200,46 +1370,67 @@
       cats.innerHTML = "";
 
       if (!lista.length) {
-        main.innerHTML = '<p class="vazio">Nenhum produto cadastrado.</p>';
+        main.appendChild(el("p", "vazio", "Nenhum produto cadastrado."));
         return;
       }
 
       const grupos = agrupar(lista);
       let i = 0;
-
       grupos.forEach((itens, cat) => {
         const id = "cat-" + slug(cat);
-
-        const secao = document.createElement("section");
-        secao.className = "secao";
+        const secao = el("section", "secao");
         secao.id = id;
-        const h2 = document.createElement("h2");
-        h2.textContent = cat;
-        const grid = document.createElement("div");
-        grid.className = "grid";
+        const grid = el("div", "grid");
         itens.forEach(p => grid.appendChild(criarCard(p)));
-        secao.append(h2, grid);
+        secao.append(el("h2", "", cat), grid);
         main.appendChild(secao);
 
-        // Botão da categoria com a foto do primeiro produto
-        const btn = document.createElement("button");
-        btn.className = "cat" + (i === 0 ? " ativa" : "");
+        // Chip da categoria com a foto do primeiro produto
+        const btn = el("button", "cat" + (i === 0 ? " ativa" : ""));
+        btn.type = "button";
         btn.dataset.alvo = id;
-        const nome = document.createElement("span");
-        nome.textContent = cat;
-        btn.appendChild(nome);
         const capa = itens.find(p => p.imagem)?.imagem;
-        if (capa) btn.appendChild(imagem(capa, ""));
-        else btn.style.paddingRight = "14px";
+        if (capa) {
+          const c = el("span", "cat-img");
+          c.appendChild(imagem(capa, ""));
+          btn.appendChild(c);
+        } else {
+          btn.classList.add("sem-img");
+        }
+        btn.appendChild(el("span", "", cat));
         btn.onclick = () => document.getElementById(id).scrollIntoView({ behavior: "smooth" });
         cats.appendChild(btn);
         i++;
       });
 
+      const nada = el("p", "vazio", "Nenhum produto encontrado.");
+      nada.id = "semResultado";
+      nada.hidden = true;
+      main.appendChild(nada);
+
       cats.style.display = grupos.size > 1 ? "" : "none";
-      document.querySelector(".layout").style.gridTemplateColumns = grupos.size > 1 ? "" : "minmax(0, 1fr)";
       observar();
     }
+
+    // Busca por nome
+    function filtrar(termo) {
+      const t = normalizar(termo).trim();
+      let algum = false;
+      document.querySelectorAll(".secao").forEach(secao => {
+        let visiveis = 0;
+        secao.querySelectorAll(".card").forEach(card => {
+          const ok = !t || card.dataset.busca.includes(t);
+          card.hidden = !ok;
+          if (ok) visiveis++;
+        });
+        secao.hidden = visiveis === 0;
+        document.querySelector('.cat[data-alvo="' + secao.id + '"]')?.toggleAttribute("hidden", visiveis === 0);
+        if (visiveis) algum = true;
+      });
+      const nada = document.getElementById("semResultado");
+      if (nada) nada.hidden = algum;
+    }
+    document.getElementById("busca").addEventListener("input", e => filtrar(e.target.value));
 
     let observer;
     function observar() {
@@ -1253,7 +1444,7 @@
             if (ativa) b.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
           });
         });
-      }, { rootMargin: "-140px 0px -60% 0px" });
+      }, { rootMargin: "-80px 0px -60% 0px" });
       document.querySelectorAll(".secao").forEach(s => observer.observe(s));
     }
 
@@ -1269,6 +1460,7 @@
       catalogo = new Map(produtos.filter(p => p.nome).map(p => [p.nome, p]));
       lerCarrinho();
       render(produtos);
+      ultimoN = qtdCarrinho();
       atualizarTudo();
       retomarPedido();
     }
@@ -1287,12 +1479,9 @@
       } catch {}
     }
 
-    // Pix
     document.getElementById("titulo").textContent = TITULO;
     document.title = TITULO;
-    document.getElementById("pixKey").textContent = PIX_KEY_EXIBICAO;
-    document.getElementById("pixCopy").addEventListener("click", () => copiarTexto(PIX_KEY, "Chave Pix copiada"));
-
+    atualizarSaudacao();
     carregar();
   </script>
 </body>
