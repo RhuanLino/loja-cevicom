@@ -402,7 +402,6 @@
     // ===== CONFIGURAÇÃO =====
     // O mesmo endereço do Apps Script usado no index.html (termina em /exec)
     const API_URL = "https://script.google.com/macros/s/AKfycbyp_6ShLQf5txn8qUQwRZ8NC7KXMdjtFscJEMSHSyV7qStVdXKhsSSohTo4KfoWmCg/exec";
-    const ARQUIVO_JSON = "produtos.json";
     const CATEGORIAS_DESPESA = ["Mercadoria", "Embalagem", "Transporte", "Taxas", "Outros"];
     const ATUALIZAR_A_CADA_MS = 60000;
     // ========================
@@ -433,7 +432,7 @@
 
     let senha = "";
     let dados = null;          // { pedidos, despesas, agora }
-    let precos = {};           // nome do produto -> preço atual (produtos.json)
+    let precos = {};           // nome do produto -> preço atual (aba Produtos da planilha)
     let periodo = localStorage.getItem("painel-periodo") || "7d";
     let modoProdutos = "qtd";
     let filtroStatus = "pago";
@@ -539,14 +538,6 @@
     }
 
     // ---------- dados ----------
-    async function carregarPrecos() {
-      try {
-        const r = await fetch(ARQUIVO_JSON, { cache: "no-store" });
-        const lista = await r.json();
-        lista.forEach(p => { if (p && p.nome) precos[p.nome] = Number(p.preco) || 0; });
-      } catch {}
-    }
-
     async function atualizar(silencioso) {
       if (!senha || carregandoAgora) return;
       carregandoAgora = true;
@@ -580,6 +571,7 @@
     function receber(r) {
       const pedidos = (r.pedidos || []).map(p => ({ ...p, lista: lerItens(p.itens) }));
       const despesas = (r.despesas || []).slice().sort((a, b) => b.data - a.data);
+      if (r.precos) precos = r.precos;
       dados = { pedidos, despesas, recebidoEm: Date.now() };
       $("atualizado").textContent = "Atualizado às " + fmtHora(Date.now()) + " · atualiza sozinho a cada minuto";
       desenhar();
@@ -1110,7 +1102,6 @@
 
     // ---------- início ----------
     (async function iniciar() {
-      await carregarPrecos();
       try { senha = localStorage.getItem(CHAVE_SENHA) || sessionStorage.getItem(CHAVE_SENHA) || ""; } catch {}
       if (!senha) return mostrarLogin();
       $("telaPainel").hidden = false;
