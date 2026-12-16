@@ -43,8 +43,7 @@ Limitação: se **outra pessoa** pagar (ex.: a mãe paga o pedido do filho), o n
    | Propriedade | Valor |
    |---|---|
    | `TOKEN` | uma senha longa e aleatória (ex.: 30 letras e números). Só você e o seu celular devem conhecê-la |
-   | `PRODUTOS_URL` | endereço público do `produtos.json` do seu site (recomendado: assim o preço é conferido no servidor e ninguém consegue pagar menos mexendo no navegador) |
-4. No editor, escolha a função **`configurar`** e clique em **Executar**. Autorize o acesso quando o Google pedir (aparece "app não verificado": *Avançado › Acessar*; é o seu próprio script). Isso cria as abas **Pedidos** e **Notificacoes**.
+4. No editor, escolha a função **`configurar`** e clique em **Executar**. Autorize o acesso quando o Google pedir (aparece "app não verificado": *Avançado › Acessar*; é o seu próprio script). Isso cria as abas **Pedidos**, **Notificacoes**, **Despesas** e **Produtos** (o cardápio do site, veja [produtos.md](produtos.md)).
 5. **Implantar › Nova implantação › tipo "App da Web"**:
    - Executar como: **Eu**
    - Quem pode acessar: **Qualquer pessoa**
@@ -94,4 +93,4 @@ Deve responder `{"ok":true,"resultado":"..."}`, e a linha aparece na aba **Notif
 - O banco precisa mostrar o **nome do pagador** na notificação (o BB mostra). Se o seu mostrar só o valor, use `EXIGIR_NOME = false` ou confirme manualmente.
 - O celular precisa estar **ligado, com internet e com o MacroDroid ativo**. Se estiver desligado, o pedido fica `pendente`: confira o extrato e marque `pago` à mão na planilha (o cliente também pode mandar o comprovante pelo WhatsApp).
 - Cota gratuita do Google: cada consulta da tela do cliente é uma execução do script. Dezenas de pedidos por dia cabem folgado.
-- Para quem tem **dúvida de fraude**: confira na planilha se o valor pago bate com os itens antes de entregar. Com `PRODUTOS_URL` configurada o valor é calculado no servidor, não pelo navegador.
+- Para quem tem **dúvida de fraude**: confira na planilha se o valor pago bate com os itens antes de entregar. O valor é calculado no servidor com os preços da aba **Produtos**, não pelo navegador.

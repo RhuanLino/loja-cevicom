@@ -42,7 +42,7 @@ O painel se atualiza sozinho a cada minuto enquanto estiver aberto.
 ## Detalhes
 
 - **Valor por produto (R$)**: a planilha guarda o total do pedido, não o preço de cada item. O painel divide
-  o total pelo preço atual do `produtos.json`. Se você mudar um preço, as vendas antigas daquele produto
+  o total pelo preço atual da aba **Produtos**. Se você mudar um preço, as vendas antigas daquele produto
   passam a ser divididas pelo preço novo (o total do pedido continua certo).
 - **Despesas lançadas na planilha**: preencha **Data** (ex.: `15/12/2026`), **Descrição**, **Categoria** e
   **Valor (R$)**. A coluna **ID** pode ficar com qualquer texto único (ex.: `D1`); sem ID a despesa aparece,

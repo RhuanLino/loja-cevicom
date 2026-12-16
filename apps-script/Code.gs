@@ -12,10 +12,11 @@
  *  3. O script acha o pedido pendente com esse VALOR e esse NOME e marca como "pago".
  *  4. O site pergunta  ?action=status&pedido=...  a cada poucos segundos.
  *
+ * O cardápio fica na aba "Produtos" desta planilha: o site lê com  ?action=produtos
+ * e o preço de cada pedido é sempre calculado aqui, com os valores da aba.
+ *
  * Propriedades do script (Configurações do projeto → Propriedades do script):
  *   TOKEN         (obrigatória) senha longa que só o seu celular conhece
- *   PRODUTOS_URL  (recomendada) endereço público do produtos.json do site; com ela
- *                 o preço é conferido aqui e não pode ser adulterado no navegador
  *   SENHA_PAINEL  (para o dashboard.html) senha que você digita para ver vendas e despesas
  */
 
@@ -29,6 +30,9 @@ const LINHAS_LIDAS = 200;      // só os pedidos mais recentes são consultados
 const ABA_PEDIDOS = 'Pedidos';
 const ABA_LOG = 'Notificacoes';
 const ABA_DESPESAS = 'Despesas';
+const ABA_PRODUTOS = 'Produtos';
+const COLS_PRODUTOS = ['Nome', 'Preço (R$)', 'Categoria', 'Descrição', 'Imagem (link)', 'Disponível'];
+const CACHE_PRODUTOS_SEG = 60;  // depois de editar a aba, o site mostra a mudança em até 1 min
 const COLS_DESPESAS = ['ID', 'Data', 'Descrição', 'Categoria', 'Valor (R$)', 'Lançado em'];
 const COLS_PEDIDOS = ['Pedido', 'Criado em', 'Expira em', 'Valor (R$)', 'Itens', 'Status', 'Pago em', 'Pagador', 'Pago por (banco)'];
 const COLS_LOG = ['Recebido em', 'Texto da notificação', 'Resultado'];
@@ -38,6 +42,7 @@ function configurar() {
   aba_(ABA_PEDIDOS, COLS_PEDIDOS);
   aba_(ABA_LOG, COLS_LOG);
   aba_(ABA_DESPESAS, COLS_DESPESAS);
+  criarAbaProdutos_();
   if (!prop_('TOKEN')) {
     throw new Error('Defina a propriedade do script TOKEN (uma senha longa) e rode configurar de novo.');
   }
@@ -52,6 +57,8 @@ function tratar_(e) {
     switch (p.action) {
       case 'criar':
         return criarPedido_(p.itens, p.nome);
+      case 'produtos':
+        return { ok: true, produtos: produtos_().filter(function (p) { return p.disponivel; }) };
       case 'status':
         return statusPedido_(p.pedido);
       case 'notificacao':
@@ -87,13 +94,8 @@ function criarPedido_(itensJson, nomePagador) {
     const qtd = Math.floor(Number(it && it.qtd));
     const nome = String((it && it.nome) || '').slice(0, 80);
     if (!(qtd >= 1 && qtd <= 50) || !nome) return { erro: 'itens_invalidos' };
-    let preco;
-    if (catalogo) {
-      if (!(nome in catalogo)) return { erro: 'produto_desconhecido', produto: nome };
-      preco = catalogo[nome];
-    } else {
-      preco = Number(it.preco); // sem PRODUTOS_URL, confia no preço enviado pelo site
-    }
+    if (!(nome in catalogo)) return { erro: 'produto_desconhecido', produto: nome };
+    const preco = catalogo[nome]; // o preço vem da aba Produtos, nunca do navegador
     if (!(preco > 0 && preco < 10000)) return { erro: 'itens_invalidos' };
     centavos += Math.round(preco * 100) * qtd;
     resumo.push(qtd + 'x ' + nome);
@@ -266,7 +268,11 @@ function dadosPainel_() {
     };
   }).filter(function (d) { return d.data && d.valor; });
 
-  return { ok: true, agora: agora, pedidos: pedidos, despesas: despesas };
+  // preço atual de todos os produtos (até os indisponíveis), para dividir o valor dos pedidos por item
+  const precos = {};
+  produtos_().forEach(function (p) { precos[p.nome] = p.preco; });
+
+  return { ok: true, agora: agora, pedidos: pedidos, despesas: despesas, precos: precos };
 }
 
 function lancarDespesa_(p) {
@@ -390,17 +396,95 @@ function novoId_(linhas) {
   return id;
 }
 
-/** Preços oficiais lidos do produtos.json do site (cache de 5 min). null = não configurado. */
-function catalogo_() {
-  const url = prop_('PRODUTOS_URL');
-  if (!url) return null;
+// ---------- Cardápio (aba Produtos) ----------
+
+/**
+ * Lista do cardápio, na ordem da aba (cache curto, para o site abrir rápido).
+ * A ordem das linhas é a ordem no site; a categoria que aparece primeiro vem primeiro.
+ */
+function produtos_() {
   const cache = CacheService.getScriptCache();
-  let txt = cache.get('produtos');
-  if (!txt) {
-    txt = UrlFetchApp.fetch(url).getContentText();
-    cache.put('produtos', txt, 300);
+  const guardado = cache.get('produtos_v2');
+  if (guardado) return JSON.parse(guardado);
+
+  const aba = aba_(ABA_PRODUTOS, COLS_PRODUTOS);
+  const ultima = aba.getLastRow();
+  const lista = [];
+  if (ultima >= 2) {
+    const faixa = aba.getRange(2, 1, ultima - 1, COLS_PRODUTOS.length);
+    const vals = faixa.getValues();
+    const formulas = faixa.getFormulas();
+    const vistos = Object.create(null);
+    vals.forEach(function (v, i) {
+      const nome = String(v[0] || '').trim().slice(0, 80);
+      const preco = Math.round(num_(v[1]) * 100) / 100;
+      if (!nome || vistos[nome] || !(preco > 0 && preco < 10000)) return; // linha vazia, repetida ou sem preço
+      vistos[nome] = true;
+      lista.push({
+        nome: nome,
+        preco: preco,
+        categoria: String(v[2] || '').trim().slice(0, 40),
+        descricao: String(v[3] || '').trim().slice(0, 300),
+        imagem: linkImagem_(v[4], formulas[i][4]),
+        disponivel: disponivel_(v[5]),
+      });
+    });
   }
+  try { cache.put('produtos_v2', JSON.stringify(lista), CACHE_PRODUTOS_SEG); } catch (e) {}
+  return lista;
+}
+
+/** Nome -> preço dos produtos que podem ser pedidos agora. */
+function catalogo_() {
   const cat = Object.create(null);
-  JSON.parse(txt).forEach(function (p) { if (p && p.nome) cat[p.nome] = Number(p.preco) || 0; });
+  produtos_().forEach(function (p) { if (p.disponivel) cat[p.nome] = p.preco; });
   return cat;
 }
+
+/** Aceita o link colado na célula ou a fórmula =IMAGE("link"). */
+function linkImagem_(valor, formula) {
+  const f = /^=\s*IMA(?:GE|GEM)\s*\(\s*"([^"]+)"/i.exec(String(formula || ''));
+  const url = f ? f[1] : String(valor || '').trim();
+  return /^https?:\/\//i.test(url) ? url.slice(0, 1000) : '';
+}
+
+/** Vazio, "sim", caixa marcada... = disponível. "não", "esgotado", caixa desmarcada = escondido. */
+function disponivel_(v) {
+  if (v === true || v === '' || v === null || v === undefined) return true;
+  if (v === false) return false;
+  const s = String(v).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+  return !/^(nao|n|nao disponivel|indisponivel|esgotado|falso|false|0|off)$/.test(s);
+}
+
+/** Cria a aba Produtos com o cardápio atual do site, se ela ainda não existir ou estiver vazia. */
+function criarAbaProdutos_() {
+  const aba = aba_(ABA_PRODUTOS, COLS_PRODUTOS);
+  if (aba.getLastRow() < 2) {
+    const linhas = PRODUTOS_INICIAIS.map(function (p) {
+      return [p[0], p[1], p[2], '', p[3], 'sim'];
+    });
+    aba.getRange(2, 1, linhas.length, COLS_PRODUTOS.length).setValues(linhas);
+  }
+  aba.getRange(2, 2, Math.max(1, aba.getMaxRows() - 1), 1).setNumberFormat('"R$" #,##0.00');
+  aba.getRange(2, 6, Math.max(1, aba.getMaxRows() - 1), 1).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(['sim', 'não'], true).setAllowInvalid(true).build());
+  aba.setColumnWidth(1, 200);
+  aba.setColumnWidth(5, 260);
+  CacheService.getScriptCache().remove('produtos_v2');
+}
+
+// Cardápio que estava no produtos.json do site; só é usado para preencher a aba Produtos na primeira vez.
+const PRODUTOS_INICIAIS = [
+  ['Monster', 11.00, 'Bebidas', 'https://www.contabilista.com.br/media/catalog/product/cache/32a75d45db07776be517e442979756d0/0/1/0104229A.jpg'],
+  ['Mentos', 2.50, 'Doces', 'https://cdn.sanity.io/images/e4jxgyeh/production/8368cb104e4ab682547edb9c3c74f565715c0bee-1080x1350.jpg?w=1200&h=627'],
+  ['Fini Tubes', 1.50, 'Doces', 'https://americanas.vtexassets.com/arquivos/ids/572873-768-auto/2755138833_1SZ.webp?v=638750843006600000&quality=9'],
+  ['Bombom Ouro Branco', 2.00, 'Doces', 'https://www.lojatudoemum.com.br/media/catalog/product/cache/1/image/9df78eab33525d08d6e5fb8d27136e95/b/o/bombom_ouro_branco.png'],
+  ['Amendupã', 2.00, 'Salgados', 'https://cdn.awsli.com.br/2500x2500/1030/1030675/produto/347858157/aaa7dcb81a08b39b8b6e8174c04e90af-f7mfjie180.jpg'],
+  ['Halls', 2.50, 'Doces', 'https://cdn.awsli.com.br/800x800/298/298064/produto/88571159/35cb189b58.jpg'],
+  ['Paçoca', 1.00, 'Doces', 'https://i3-imagens-prd.araujo.com.br/webp/KIT_31310_4/KIT_31310_4_1.webp'],
+  ['Bolinho Treloso', 2.50, 'Doces', 'https://vitarella.com.br/wp-content/uploads/2020/11/bolinhodebrigadeirocchocolate-737x737.png'],
+  ['Jujuba de Iogurte', 2.00, 'Doces', 'https://a-static.mlcdn.com.br/800x600/30un-goma-tubo-iogurte-jujuba-32g-dori/happyexpress3/1329/a6c29dd7b1fd537019ce829451b4915e.jpeg'],
+  ['Coca-Cola Garrafa 2L', 12.00, 'Bebidas', 'https://farmaciaindiana.vtexassets.com/arquivos/ids/371912-800-1067?v=638896456239300000&width=800&height=1067&aspect=true'],
+  ['Coca-Cola Lata 269ml', 3.50, 'Bebidas', 'https://www.mcbkitalimentos.com.br/images/produtos/coca-cola-lata-original-269ml-r-3402-1724715807.jpeg'],
+  ['Amendoim Japonês', 1.50, 'Salgados', 'https://images.tcdn.com.br/img/img_prod/1187091/amendoim_salgado_japones_amendupa_400g_2_20260430154621_776ea074d1ad.png'],
+];
