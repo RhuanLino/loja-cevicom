@@ -174,6 +174,11 @@
     /* tabela */
     details.tabela-grafico { margin-top: 12px; }
     details.tabela-grafico summary { font-size: 13px; color: var(--muted); cursor: pointer; }
+    .esperado { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 8px; }
+    .esperado > div { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .esperado .r { font-size: 12px; color: var(--muted); }
+    .esperado .v { font-size: 18px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .esperado .v.negativo { color: var(--serie-despesa); }
     .rolagem { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
     th { text-align: left; color: var(--muted); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -324,6 +329,18 @@
           <div class="nota" id="notaHoras"></div>
         </section>
       </div>
+
+      <section class="bloco">
+        <div class="bloco-topo">
+          <div>
+            <h2>Lucro esperado</h2>
+            <div class="sub" id="subEsperado"></div>
+          </div>
+        </div>
+        <div class="esperado" id="resumoEsperado"></div>
+        <div class="rolagem"><table id="tEsperado"></table></div>
+        <div class="nota" id="notaEsperado"></div>
+      </section>
 
       <div class="grade-2">
         <section class="bloco">
@@ -653,6 +670,7 @@
       desenharProdutos(atual);
       desenharHoras(atual);
       desenharDespesas(atual, iv);
+      desenharEsperado();
       desenharPedidos(atual, iv);
     }
 
@@ -850,6 +868,82 @@
       });
       const pico = horas.reduce((m, h, i) => h.n > horas[m].n ? i : m, 0);
       $("notaHoras").textContent = "Horário de pico: " + pico + "h às " + (pico + 1) + "h (" + horas[pico].n + (horas[pico].n === 1 ? " pedido)" : " pedidos)");
+    }
+
+    // ---------- lucro esperado ----------
+    const semAcento = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const palavras = t => semAcento(t).replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+    const PALAVRAS_VAZIAS = new Set(["de", "da", "do", "com", "e", "a", "o", "c"]);
+
+    /** Acha o produto de uma despesa pela descrição e a quantidade comprada. Ex.: "12 latas de Coca-Cola" */
+    function lerCompra(desc) {
+      const tokens = palavras(desc).filter(t => !PALAVRAS_VAZIAS.has(t));
+      let melhor = null, empate = false;
+      Object.keys(precos).forEach(nome => {
+        const alvo = palavras(nome).filter(t => !PALAVRAS_VAZIAS.has(t) && !/\d/.test(t));
+        if (!alvo.length) return;
+        // cada palavra do produto precisa aparecer na descrição (aceita plural: lata -> latas)
+        if (!alvo.every(a => tokens.some(t => t === a || t.startsWith(a) || (t.length > 3 && a.startsWith(t))))) return;
+        if (!melhor || alvo.length > melhor.n) { melhor = { nome, n: alvo.length }; empate = false; }
+        else if (alvo.length === melhor.n) empate = true;
+      });
+      if (!melhor || empate) return null;
+      // quantidade: "12 ...", "12x ..." ou "... x12"; números colados em ml/l/g/kg são tamanho, não quantidade
+      const m = /(?:^|\s)(\d+)\s*x?(?=\s|$)(?!\s*(?:ml|l|g|kg)\b)/i.exec(String(desc)) || /\bx\s*(\d+)\b/i.exec(String(desc));
+      const qtd = m ? Number(m[1]) : 0;
+      return qtd > 0 ? { nome: melhor.nome, qtd } : null;
+    }
+
+    function desenharEsperado() {
+      const compras = new Map();
+      let semLeitura = 0, nSem = 0;
+      dados.despesas.filter(x => semAcento(x.categoria) === "mercadoria").forEach(x => {
+        const c = lerCompra(x.descricao);
+        if (!c) { semLeitura += x.valor; nSem++; return; }
+        const r = compras.get(c.nome) || { nome: c.nome, qtd: 0, custo: 0 };
+        r.qtd += c.qtd; r.custo += x.valor;
+        compras.set(c.nome, r);
+      });
+      const vendidos = new Map();
+      vendasPorProduto(dados.pedidos.filter(p => p.status === "pago")).forEach(v => vendidos.set(v.nome, v.qtd));
+
+      const linhas = [...compras.values()].map(r => {
+        const preco = precos[r.nome] || 0;
+        const custoUn = r.custo / r.qtd;
+        return { ...r, preco, custoUn, vendido: vendidos.get(r.nome) || 0, esperado: r.qtd * preco - r.custo, receita: r.qtd * preco };
+      }).sort((a, b) => b.esperado - a.esperado);
+
+      const custo = linhas.reduce((s, r) => s + r.custo, 0);
+      const receita = linhas.reduce((s, r) => s + r.receita, 0);
+      const lucro = receita - custo;
+      $("subEsperado").textContent = "Se tudo o que você comprou for vendido pelos preços do cardápio · considera todas as compras (ignora o filtro de período)";
+
+      const resumo = $("resumoEsperado");
+      resumo.textContent = "";
+      [["Custo da mercadoria", moeda.format(custo), false], ["Receita se vender tudo", moeda.format(receita), false],
+       ["Lucro esperado", moeda.format(lucro), lucro < 0], ["Margem", receita > 0 ? Math.round(lucro / receita * 100) + "%" : "—", lucro < 0]].forEach(([r, v, neg]) => {
+        const d = el("div");
+        d.append(el("div", "r", r), el("div", "v" + (neg ? " negativo" : ""), v));
+        resumo.appendChild(d);
+      });
+
+      const t = $("tEsperado");
+      t.textContent = "";
+      if (!linhas.length) {
+        $("notaEsperado").textContent = "Nenhuma compra reconhecida. Lance despesas na categoria Mercadoria com a quantidade e o nome do produto, por exemplo: \"12 latas de Coca-Cola\" ou \"30 Paçoca\".";
+        return;
+      }
+      const cab = el("tr");
+      [["Produto", ""], ["Comprou", "num"], ["Vendeu", "num"], ["Custo un.", "num"], ["Preço", "num"], ["Lucro esperado", "num"]].forEach(([n, c]) => cab.appendChild(el("th", c, n)));
+      t.appendChild(cab);
+      linhas.forEach(r => {
+        const tr = el("tr");
+        tr.append(el("td", "", r.nome), el("td", "num", inteiro.format(r.qtd)), el("td", "num", inteiro.format(r.vendido)),
+          el("td", "num", moeda.format(r.custoUn)), el("td", "num", moeda.format(r.preco)), el("td", "num", moeda.format(r.esperado)));
+        t.appendChild(tr);
+      });
+      $("notaEsperado").textContent = "Lido da descrição das despesas de Mercadoria (quantidade + nome do produto) e do preço atual da aba Produtos."
+        + (nSem ? " " + nSem + (nSem === 1 ? " despesa" : " despesas") + " de Mercadoria (" + moeda.format(semLeitura) + ") não foi reconhecida e ficou de fora: confira se a descrição tem a quantidade e o nome do produto." : "");
     }
 
     function desenharDespesas(a, iv) {
