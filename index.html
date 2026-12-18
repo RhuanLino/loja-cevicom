@@ -1464,14 +1464,43 @@
     function descartarPag() { pararPag(); pag = null; salvarPag(); }
 
     // Chama o Apps Script e devolve uma Promise com o JSON da resposta.
-    // Usa XMLHttpRequest porque o Safari do iOS 9 não tem fetch.
+    // Navegadores atuais: XMLHttpRequest. Safari antigo (sem fetch, ex.: iOS 9): JSONP, porque ele
+    // não segue o redirecionamento do /exec para script.googleusercontent.com em XMLHttpRequest.
+    var USAR_JSONP = !window.fetch;
+    var jsonpN = 0;
     function chamarApi(params, ms) {
+      var partes = [];
+      for (var k in params) {
+        if (Object.prototype.hasOwnProperty.call(params, k)) partes.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));
+      }
+      partes.push("_=" + Date.now());   // evita resposta guardada em cache
+      var url = API_URL + "?" + partes.join("&");
+      return USAR_JSONP ? chamarJsonp(url, ms || 15000) : chamarXhr(url, ms || 15000);
+    }
+
+    function chamarJsonp(url, ms) {
       return new Promise(function (resolve, reject) {
-        var partes = [];
-        for (var k in params) {
-          if (Object.prototype.hasOwnProperty.call(params, k)) partes.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));
+        var nome = "_api" + (++jsonpN) + "_" + Date.now();
+        var s = document.createElement("script");
+        var terminou = false;
+        function fim(erro, dados) {
+          if (terminou) return;
+          terminou = true;
+          clearTimeout(limite);
+          window[nome] = nada;   // se a resposta chegar atrasada, não quebra nada
+          if (s.parentNode) s.parentNode.removeChild(s);
+          if (erro) reject(erro); else resolve(dados);
         }
-        partes.push("_=" + Date.now());   // evita resposta guardada em cache
+        var limite = setTimeout(function () { fim(new Error("tempo esgotado")); }, ms);
+        window[nome] = function (dados) { fim(null, dados); };
+        s.onerror = function () { fim(new Error("sem conexão")); };
+        s.src = url + "&callback=" + nome;
+        document.getElementsByTagName("head")[0].appendChild(s);
+      });
+    }
+
+    function chamarXhr(url, ms) {
+      return new Promise(function (resolve, reject) {
         var xhr = new XMLHttpRequest();
         var terminou = false;
         function fim(erro, dados) {
@@ -1480,14 +1509,14 @@
           clearTimeout(limite);
           if (erro) reject(erro); else resolve(dados);
         }
-        var limite = setTimeout(function () { try { xhr.abort(); } catch (e) {} fim(new Error("tempo esgotado")); }, ms || 15000);
+        var limite = setTimeout(function () { try { xhr.abort(); } catch (e) {} fim(new Error("tempo esgotado")); }, ms);
         xhr.onload = function () {
           var dados;
           try { dados = JSON.parse(xhr.responseText); } catch (e) { return fim(e); }
           fim(null, dados);
         };
         xhr.onerror = function () { fim(new Error("sem conexão")); };
-        xhr.open("GET", API_URL + "?" + partes.join("&"), true);
+        xhr.open("GET", url, true);
         xhr.send();
       });
     }

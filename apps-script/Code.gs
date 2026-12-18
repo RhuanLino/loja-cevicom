@@ -48,7 +48,16 @@ function configurar() {
   }
 }
 
-function doGet(e) { return json_(tratar_(e)); }
+// Com ?callback=nome responde em JSONP (nome({...});). O Safari do iOS 9 (iPad do balcão) não segue
+// o redirecionamento do /exec em pedidos via XMLHttpRequest, mas segue numa tag <script>.
+function doGet(e) {
+  const cb = e && e.parameter && e.parameter.callback;
+  if (cb && /^[A-Za-z_$][\w$]{0,40}$/.test(cb)) {
+    return ContentService.createTextOutput(cb + '(' + JSON.stringify(tratar_(e)) + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return json_(tratar_(e));
+}
 function doPost(e) { return json_(tratar_(e)); }
 
 function tratar_(e) {

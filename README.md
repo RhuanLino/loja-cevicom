@@ -22,6 +22,10 @@ No modo balcão:
 - o QR Code do Pix aparece maior (o cliente paga lendo a tela com o celular) e não há "Copiar código" nem WhatsApp;
 - depois do pagamento confirmado (20 s) ou de 2 minutos sem ninguém mexer, a loja volta sozinha ao início.
 
+No Safari antigo a loja fala com o Apps Script por JSONP (`?callback=`), porque ele não segue o
+redirecionamento do `/exec`. Por isso o iPad só carrega o cardápio com o `Code.gs` atualizado e
+implantado (**Implantar › Gerenciar implantações › ✏️ › Versão: Nova versão › Implantar**).
+
 **Ao editar o `index.html`, mantenha a compatibilidade com o iOS 9:** o JavaScript é ES5 (sem `=>`,
 `let`/`const`, `async`/`await`, `fetch`, `Intl`…) e o CSS não usa `display: grid`, `gap` em flexbox,
 `inset`, `min()`/`max()` nem `env()` direto. As regras estão comentadas no começo do `<style>` e do `<script>`.
