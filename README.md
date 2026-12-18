@@ -11,6 +11,21 @@ A confirmação automática do pagamento (grátis, com celular Android) está de
 [`docs/pagamento-automatico.md`](docs/pagamento-automatico.md); o código do servidor fica em
 [`apps-script/Code.gs`](apps-script/Code.gs).
 
+## iPad do balcão (modo balcão)
+
+A loja também funciona no Safari antigo do **iPad 2 (iOS 9)**, para os clientes fazerem o pedido
+direto no balcão. Abra o endereço da loja com `?balcao` no final (ex.: `.../index.html?balcao`) e, no
+Safari, use **Compartilhar › Adicionar à Tela de Início** para abrir em tela cheia.
+
+No modo balcão:
+- o nome do pagador não fica salvo: cada cliente digita o seu;
+- o QR Code do Pix aparece maior (o cliente paga lendo a tela com o celular) e não há "Copiar código" nem WhatsApp;
+- depois do pagamento confirmado (20 s) ou de 2 minutos sem ninguém mexer, a loja volta sozinha ao início.
+
+**Ao editar o `index.html`, mantenha a compatibilidade com o iOS 9:** o JavaScript é ES5 (sem `=>`,
+`let`/`const`, `async`/`await`, `fetch`, `Intl`…) e o CSS não usa `display: grid`, `gap` em flexbox,
+`inset`, `min()`/`max()` nem `env()` direto. As regras estão comentadas no começo do `<style>` e do `<script>`.
+
 ## Painel da loja
 
 [`dashboard.html`](dashboard.html) mostra lucro, receitas, despesas, produtos mais vendidos e pedidos,

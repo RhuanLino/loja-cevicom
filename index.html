@@ -4,12 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0c0c0e">
+  <!-- Adicionada à Tela de Início (ex.: iPad do balcão), abre em tela cheia, sem a barra do Safari -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <title>Rhuan Lanches</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/logo.webp">
   <style>
+    /* Compatível com o Safari do iOS 9 (iPad 2 do balcão). Por isso:
+       - nada de display:grid, "gap" em flexbox, inset, min()/max() ou env() direto;
+         os espaços entre itens usam margin (regras "x > * + *");
+       - <button> não vira flex no Safari antigo: o conteúdo dos botões também se ajeita sem flex. */
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
@@ -26,8 +33,14 @@
       --zap: #1fa855;
       --erro: #f87171;
       --tile: #ffffff;          /* fundo das fotos dos produtos */
-      --safe-b: env(safe-area-inset-bottom, 0px);
-      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: 0px;            /* área segura do iPhone com notch (abaixo) */
+      --safe-t: 0px;
+    }
+    @supports (padding: env(safe-area-inset-top)) {
+      :root {
+        --safe-b: env(safe-area-inset-bottom, 0px);
+        --safe-t: env(safe-area-inset-top, 0px);
+      }
     }
 
     html { -webkit-text-size-adjust: 100%; }
@@ -41,6 +54,7 @@
     }
     button { font-family: inherit; cursor: pointer; }
     svg { display: block; }
+    picture { display: block; }
     [hidden] { display: none !important; }
 
     .app { max-width: 1100px; margin: 0 auto; padding: 0 18px; }
@@ -48,12 +62,11 @@
     /* ---------- Topo ---------- */
     .topo {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
-      gap: 12px;
       padding: calc(18px + var(--safe-t)) 0 4px;
     }
-    .topo { align-items: center; }
+    .topo > * + * { margin-left: 12px; }
     .logo { display: block; height: 52px; width: auto; }
     .boas-vindas { margin-top: 14px; }
     .ola { font-size: 14px; color: var(--muted); }
@@ -68,11 +81,12 @@
       background: var(--surface);
       border: 1px solid var(--line);
       color: var(--text);
-      display: grid;
-      place-items: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       transition: background .2s, border-color .2s, color .2s;
     }
-    .btn-carrinho svg { width: 20px; height: 20px; }
+    .btn-carrinho svg { width: 20px; height: 20px; margin: 0 auto; }
     .btn-carrinho.cheio { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
     .badge {
       position: absolute;
@@ -87,6 +101,8 @@
       color: var(--bg);
       font-size: 10px;
       font-weight: 800;
+      line-height: 15px;
+      text-align: center;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -97,7 +113,6 @@
     .busca {
       display: flex;
       align-items: center;
-      gap: 10px;
       height: 46px;
       padding: 0 14px;
       margin: 18px 0 4px;
@@ -107,6 +122,7 @@
       color: var(--muted);
       transition: border-color .2s;
     }
+    .busca > * + * { margin-left: 10px; }
     .busca:focus-within { border-color: var(--accent); }
     .busca svg { width: 18px; height: 18px; flex-shrink: 0; }
     .busca input {
@@ -120,29 +136,31 @@
       font-family: inherit;
       font-size: 16px;          /* 16px evita o zoom automático do iPhone */
     }
+    .busca input::-webkit-input-placeholder { color: var(--muted); font-size: 14px; }
     .busca input::placeholder { color: var(--muted); font-size: 14px; }
-    .busca input::-webkit-search-cancel-button { filter: invert(1); }
+    .busca input::-webkit-search-cancel-button { -webkit-filter: invert(1); filter: invert(1); }
 
     /* Títulos de seção */
     .titulo-secao {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      gap: 8px;
       margin: 22px 0 12px;
     }
+    .titulo-secao > * + * { margin-left: 8px; }
     .titulo-secao h2 { font-size: 16px; font-weight: 700; }
     .titulo-secao span { font-size: 12px; font-weight: 600; color: var(--accent); }
 
     /* Categorias */
     .cats {
       display: flex;
-      gap: 12px;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       padding: 2px 18px 4px;
       margin: 0 -18px;
       scrollbar-width: none;
     }
+    .cats > * + * { margin-left: 12px; }
     .cats::-webkit-scrollbar { display: none; }
     .cat {
       flex: 0 0 auto;
@@ -150,7 +168,6 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 7px;
       background: none;
       border: 0;
       color: var(--muted);
@@ -160,18 +177,20 @@
     .cat-img {
       width: 58px;
       height: 58px;
+      margin: 0 auto;
       border-radius: 16px;
       background: var(--surface);
       border: 1.5px solid var(--line);
       padding: 6px;
-      display: grid;
-      place-items: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       transition: border-color .2s, background .2s;
     }
     .cat-img { color: var(--text); }
     .cat-img svg { width: 28px; height: 28px; transition: transform .25s cubic-bezier(.2, 1.5, .4, 1); }
     .cat:active .cat-img svg { transform: scale(.85); }
-    .cat span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cat span:last-child { display: block; margin-top: 7px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cat.ativa { color: var(--text); font-weight: 600; }
     .cat.ativa .cat-img { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
     .cat.ativa .cat-img svg { transform: scale(1.08); }
@@ -195,17 +214,17 @@
       max-width: 1100px;
       margin: 0 auto;
       display: flex;
-      gap: 8px;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       padding: 10px 18px;
       scrollbar-width: none;
     }
+    .cats-fixo-in > * + * { margin-left: 8px; }
     .cats-fixo-in::-webkit-scrollbar { display: none; }
     .pill {
       flex: 0 0 auto;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
       height: 38px;
       padding: 0 14px 0 5px;
       border-radius: 999px;
@@ -215,37 +234,40 @@
       font: inherit;
       font-size: 13px;
       font-weight: 600;
+      white-space: nowrap;
       transition: background .2s, border-color .2s, color .2s, transform .15s;
     }
+    .pill > * { vertical-align: middle; }
+    .pill > * + * { margin-left: 7px; }
     .pill:active { transform: scale(.95); }
     .pill-ico {
       width: 28px; height: 28px;
       border-radius: 50%;
-      display: grid; place-items: center;
+      display: inline-flex; align-items: center; justify-content: center;
       background: var(--bg);
       color: var(--text);
     }
-    .pill-ico svg { width: 17px; height: 17px; }
+    .pill-ico svg { width: 17px; height: 17px; margin: 0 auto; }
     .pill.ativa { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
     .pill.ativa .pill-ico { background: rgba(0, 0, 0, .12); color: var(--accent-ink); }
 
     /* ---------- Produtos ---------- */
     .secao { scroll-margin-top: 70px; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
-      gap: 10px;
-    }
+    /* Lista em colunas: 1 no celular, 2 no tablet em pé, 3 em telas largas (cards de 320px ou mais) */
+    .grid { display: flex; flex-wrap: wrap; margin: -5px; }
+    .grid > .card { width: calc(100% - 10px); margin: 5px; }
+    @media (min-width: 686px) { .grid > .card { width: calc(50% - 10px); } }
+    @media (min-width: 1028px) { .grid > .card { width: calc(33.333% - 10px); } }
     .card {
       display: flex;
       align-items: center;
-      gap: 12px;
       padding: 10px;
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 16px;
       transition: border-color .2s, background-color .2s;
     }
+    .card > * + * { margin-left: 12px; }
     .card.no-carrinho { border-color: rgba(255, 201, 40, .45); background-color: #1c1a12; }
     .card-img {
       flex: 0 0 76px;
@@ -259,11 +281,13 @@
       justify-content: center;
     }
     .card-img img { width: 100%; height: 100%; object-fit: contain; }
-    .card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .card-info > * + * { margin-top: 3px; }
     .card-nome {
       font-size: 15px;
       font-weight: 600;
       line-height: 1.3;
+      word-wrap: break-word;
       overflow-wrap: anywhere;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -279,7 +303,9 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .card-rodape { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+    .card-info > .card-rodape { margin-top: 7px; }
+    .card-rodape { display: flex; align-items: center; justify-content: space-between; }
+    .card-rodape > * + * { margin-left: 8px; }
     .card-preco { font-size: 15px; font-weight: 700; white-space: nowrap; }
 
     .btn-mais {
@@ -289,23 +315,24 @@
       border: 0;
       background: var(--accent);
       color: var(--accent-ink);
-      display: grid;
-      place-items: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       transition: transform .1s;
     }
-    .btn-mais svg { width: 18px; height: 18px; }
+    .btn-mais svg { width: 18px; height: 18px; margin: 0 auto; }
     .btn-mais:active, .qtd button:active { transform: scale(.88); }
 
     .qtd {
       display: flex;
       align-items: center;
-      gap: 2px;
       height: 34px;
       padding: 0 2px;
       border-radius: 999px;
       background: var(--accent);
       color: var(--accent-ink);
     }
+    .qtd > * + * { margin-left: 2px; }
     .qtd button {
       width: 30px;
       height: 30px;
@@ -313,12 +340,14 @@
       border-radius: 50%;
       background: none;
       color: inherit;
-      display: grid;
-      place-items: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .qtd button svg { width: 16px; height: 16px; }
+    .qtd button svg { width: 16px; height: 16px; margin: 0 auto; }
     .qtd span { min-width: 18px; text-align: center; font-size: 14px; font-weight: 800; }
-    .qtd.sutil { background: none; color: var(--text); gap: 6px; padding: 0; }
+    .qtd.sutil { background: none; color: var(--text); padding: 0; }
+    .qtd.sutil > * + * { margin-left: 6px; }
     .qtd.sutil button { width: 30px; height: 30px; background: var(--surface-2); border: 1px solid var(--line); }
 
     .vazio { color: var(--muted); font-size: 14px; line-height: 1.55; padding: 32px 8px; text-align: center; }
@@ -352,14 +381,15 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
       font-size: 15px;
       font-weight: 700;
       box-shadow: 0 10px 26px rgba(255, 201, 40, .22), 0 2px 8px rgba(0, 0, 0, .5);
-      transform: translateY(calc(100% + 40px));
+      transform: translateY(100%) translateY(40px);
       transition: transform .35s cubic-bezier(.2, .9, .3, 1.15);
       z-index: 40;
     }
+    .barra > span { float: left; line-height: 54px; }
+    .barra > .barra-dir { float: right; margin-left: 12px; }
     .barra.show { transform: none; }
     .barra.pulo { animation: pulo .35s ease; }
     @keyframes pulo { 40% { transform: scale(1.03); } }
@@ -368,7 +398,7 @@
     /* ---------- Painel (telas de carrinho / pagamento) ---------- */
     .fundo {
       position: fixed;
-      inset: 0;
+      top: 0; right: 0; bottom: 0; left: 0;
       background: rgba(0, 0, 0, .65);
       opacity: 0;
       pointer-events: none;
@@ -378,7 +408,7 @@
     .fundo.show { opacity: 1; pointer-events: auto; }
     .painel {
       position: fixed;
-      inset: 0;
+      top: 0; right: 0; bottom: 0; left: 0;
       background: var(--bg);
       display: flex;
       flex-direction: column;
@@ -388,33 +418,42 @@
     }
     .painel.show { transform: none; }
     .painel-topo {
-      display: grid;
-      grid-template-columns: 40px 1fr 40px;
+      display: flex;
       align-items: center;
-      gap: 8px;
       padding: calc(12px + var(--safe-t)) 16px 12px;
     }
-    .painel-topo h2 { font-size: 16px; font-weight: 700; text-align: center; }
+    .painel-topo > * + * { margin-left: 8px; }
+    .painel-topo > span { flex: 0 0 40px; }
+    .painel-topo h2 { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; text-align: center; }
     .voltar {
+      flex: 0 0 40px;
       width: 40px;
       height: 40px;
       border-radius: 50%;
       background: var(--surface);
       border: 1px solid var(--line);
       color: var(--text);
-      display: grid;
-      place-items: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .voltar svg { width: 18px; height: 18px; }
-    .painel-corpo { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px 16px; }
+    .voltar svg { width: 18px; height: 18px; margin: 0 auto; }
+    .painel-corpo {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 4px 18px 16px;
+    }
     .painel-rodape {
       display: flex;
       flex-direction: column;
-      gap: 8px;
       padding: 12px 18px calc(12px + var(--safe-b));
       border-top: 1px solid var(--line);
       background: var(--bg);
     }
+    .painel-rodape > * + * { margin-top: 8px; }
     .painel-rodape:empty { display: none; }
 
     /* Botões */
@@ -433,10 +472,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
       transition: transform .1s, opacity .2s;
     }
-    .btn svg { width: 18px; height: 18px; }
+    .btn svg { display: inline-block; vertical-align: -3px; width: 18px; height: 18px; margin-right: 8px; }
     .btn:active { transform: scale(.98); }
     .btn:disabled { opacity: .35; cursor: default; transform: none; }
     .btn.sec { background: transparent; color: var(--text); border-color: var(--line); font-weight: 600; }
@@ -461,7 +499,8 @@
     .rotulo { font-size: 12px; color: var(--muted); }
 
     /* Seu pedido */
-    .pagador { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .pagador { display: flex; align-items: center; margin-bottom: 18px; }
+    .pagador > * + * { margin-left: 12px; }
     .pagador-ico {
       flex-shrink: 0;
       width: 38px;
@@ -469,8 +508,9 @@
       border-radius: 50%;
       background: var(--accent-soft);
       color: var(--accent);
-      display: grid;
-      place-items: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .pagador-ico svg { width: 18px; height: 18px; }
     .pagador-info { flex: 1; min-width: 0; }
@@ -488,10 +528,10 @@
     .item {
       display: flex;
       align-items: center;
-      gap: 12px;
       padding: 12px 0;
       border-bottom: 1px solid var(--line);
     }
+    .item > * + * { margin-left: 12px; }
     .item:last-of-type { border-bottom: 0; }
     .item-img {
       flex: 0 0 52px;
@@ -503,10 +543,12 @@
     }
     .item-img img { width: 100%; height: 100%; object-fit: contain; }
     .item-info { flex: 1; min-width: 0; }
-    .item-nome { font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+    .item-nome { font-size: 14px; font-weight: 600; line-height: 1.3; word-wrap: break-word; overflow-wrap: anywhere; }
     .item-preco { font-size: 13px; font-weight: 700; color: var(--accent); margin-top: 4px; }
-    .resumo { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
-    .linha { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); }
+    .resumo { margin-top: 14px; display: flex; flex-direction: column; font-size: 14px; }
+    .resumo > * + * { margin-top: 10px; }
+    .linha { display: flex; justify-content: space-between; color: var(--muted); }
+    .linha > * + * { margin-left: 12px; }
     .linha b { color: var(--text); font-weight: 600; }
     .linha.total { padding-top: 10px; border-top: 1px solid var(--line); color: var(--text); font-weight: 700; font-size: 16px; }
     .linha.total b { font-size: 18px; font-weight: 800; }
@@ -515,21 +557,24 @@
     .total-pagar strong { font-size: 20px; font-weight: 800; }
 
     /* Passo do nome */
-    .passo { display: flex; flex-direction: column; gap: 14px; padding-top: 8px; }
+    .passo { display: flex; flex-direction: column; padding-top: 8px; }
+    .passo > * + * { margin-top: 14px; }
     .passo-ico {
       width: 52px;
       height: 52px;
       border-radius: 16px;
       background: var(--accent-soft);
       color: var(--accent);
-      display: grid;
-      place-items: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .passo-ico svg { width: 24px; height: 24px; }
     .passo h3 { font-size: 20px; font-weight: 700; line-height: 1.3; }
     .passo p { font-size: 14px; color: var(--muted); line-height: 1.55; }
     .passo p b { color: var(--text); font-weight: 600; }
-    .campo { display: flex; flex-direction: column; gap: 8px; }
+    .campo { display: flex; flex-direction: column; }
+    .campo > * + * { margin-top: 8px; }
     .campo label { font-size: 13px; font-weight: 600; }
     .campo input {
       height: 50px;
@@ -541,25 +586,30 @@
       font-family: inherit;
       font-size: 16px;
       outline: none;
+      -webkit-appearance: none;
       transition: border-color .2s;
     }
+    .campo input::-webkit-input-placeholder { color: #66666e; }
     .campo input::placeholder { color: #66666e; }
     .campo input:focus { border-color: var(--accent); }
     .campo small { font-size: 12px; color: var(--muted); line-height: 1.45; }
     .campo.erro input { border-color: var(--erro); }
     .campo.erro small { color: var(--erro); }
-    .dica { display: flex; gap: 10px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .dica { display: flex; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .dica > * + * { margin-left: 10px; }
     .dica svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--accent); margin-top: 1px; }
 
     /* Pagamento */
-    .pg { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 8px; }
+    .pg { display: flex; flex-direction: column; padding: 4px 0 8px; }
+    .pg > * + * { margin-top: 14px; }
     .pg-valor { text-align: center; }
     .pg-valor small { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     .pg-valor strong { font-size: 30px; font-weight: 800; }
 
     /* Linha do tempo (como o "Track Your Order") */
     .etapas { list-style: none; display: flex; flex-direction: column; }
-    .etapa { position: relative; display: flex; gap: 12px; padding-bottom: 16px; }
+    .etapa { position: relative; display: flex; padding-bottom: 16px; }
+    .etapa > * + * { margin-left: 12px; }
     .etapa:last-child { padding-bottom: 0; }
     .etapa:not(:last-child)::before {
       content: "";
@@ -578,8 +628,9 @@
       border-radius: 50%;
       border: 2px solid var(--line);
       background: var(--bg);
-      display: grid;
-      place-items: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       color: var(--accent-ink);
     }
     .etapa-ponto svg { width: 12px; height: 12px; }
@@ -594,7 +645,8 @@
       animation: pulsa 1.2s ease-in-out infinite;
     }
     @keyframes pulsa { 50% { opacity: .2; } }
-    .etapa-txt { display: flex; flex-direction: column; gap: 2px; padding-top: 1px; }
+    .etapa-txt { display: flex; flex-direction: column; padding-top: 1px; }
+    .etapa-txt > * + * { margin-top: 2px; }
     .etapa-txt b { font-size: 14px; font-weight: 600; }
     .etapa-txt small { font-size: 12px; color: var(--muted); line-height: 1.4; }
     .etapa:not(.feita):not(.atual) .etapa-txt b { color: var(--muted); font-weight: 500; }
@@ -602,7 +654,8 @@
     .pg-qr {
       width: 210px;
       max-width: 100%;
-      margin: 0 auto;
+      margin-left: auto;
+      margin-right: auto;
       padding: 12px;
       background: #fff;
       border-radius: 16px;
@@ -628,22 +681,25 @@
     .pg-nota { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; }
 
     /* Pedido confirmado */
-    .pg-ok { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 0 6px; text-align: center; }
+    .pg-ok { display: flex; flex-direction: column; align-items: center; padding: 26px 0 6px; text-align: center; }
+    .pg-ok > * + * { margin-top: 8px; }
     .pg-check {
       width: 76px;
       height: 76px;
       border-radius: 50%;
       background: var(--ok);
       color: #06210f;
-      display: grid;
-      place-items: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       box-shadow: 0 0 0 10px rgba(34, 197, 94, .14);
       margin-bottom: 12px;
     }
     .pg-check svg { width: 36px; height: 36px; }
     .pg-ok strong { font-size: 22px; font-weight: 800; }
     .pg-ok span { font-size: 14px; color: var(--muted); }
-    .detalhes { display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+    .detalhes { display: flex; flex-direction: column; font-size: 14px; }
+    .detalhes > * + * { margin-top: 10px; }
 
     /* Toast */
     .toast {
@@ -674,18 +730,18 @@
     /* Splash */
     .splash {
       position: fixed;
-      inset: 0;
+      top: 0; right: 0; bottom: 0; left: 0;
       z-index: 100;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 34px;
       background: radial-gradient(circle at 50% 45%, #2b2208 0%, var(--bg) 62%);
       transition: opacity .45s ease, visibility .45s;
       animation: splashSeguranca 0s 6s forwards;   /* some sozinho se algo falhar */
     }
-    .splash img { width: min(70vw, 320px); height: auto; animation: logoEntra .85s cubic-bezier(.2, 1.4, .4, 1) both; }
+    .splash > * + * { margin-top: 34px; }
+    .splash img { width: 70vw; max-width: 320px; height: auto; animation: logoEntra .85s cubic-bezier(.2, 1.4, .4, 1) both; }
     .splash .carregando {
       width: 120px;
       height: 4px;
@@ -721,8 +777,8 @@
     .sk::after {
       content: "";
       position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .06), transparent);
+      top: 0; right: 0; bottom: 0; left: 0;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .06), rgba(255, 255, 255, 0));
       transform: translateX(-100%);
       animation: brilho 1.2s ease-in-out infinite;
     }
@@ -786,20 +842,24 @@
     .item-swipe .item.solto { transition: transform .25s ease; }
     .item-fundo {
       position: absolute;
-      inset: 0;
+      top: 0; right: 0; bottom: 0; left: 0;
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 6px;
       padding-right: 16px;
       background: #b91c1c;
       color: #fff;
       font-size: 13px;
       font-weight: 600;
     }
+    .item-fundo > * + * { margin-left: 6px; }
     .item-fundo svg { width: 18px; height: 18px; }
     .item-swipe.saindo { transition: height .25s ease, opacity .25s ease; opacity: 0; }
     .dica-swipe { font-size: 12px; color: var(--muted); text-align: center; margin: 10px 0 0; }
+
+    /* ---------- Modo balcão (endereço com ?balcao): iPad fixo no balcão ---------- */
+    .balcao .pg-qr { width: 300px; padding: 16px; }
+    .balcao .pg-valor strong { font-size: 36px; }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -828,13 +888,13 @@
 <body class="splash-on">
 
   <div class="splash" id="splash" aria-hidden="true">
-    <img src="assets/logo.webp" alt="">
+    <picture><source srcset="assets/logo.webp" type="image/webp"><img src="assets/logo.png" alt=""></picture>
     <div class="carregando"></div>
   </div>
 
   <div class="app">
     <header class="topo">
-      <img class="logo" src="assets/logo.webp" alt="Rhuan Lanches" width="720" height="385">
+      <picture><source srcset="assets/logo.webp" type="image/webp"><img class="logo" src="assets/logo.png" alt="Rhuan Lanches" width="720" height="385"></picture>
       <button class="btn-carrinho" id="btnCarrinho" type="button" aria-label="Abrir carrinho">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
         <span class="badge" id="icoQtd" data-n="0"></span>
@@ -887,26 +947,98 @@
 
   <script src="vendor/qrcode.js"></script>
   <script>
+    // Este script é escrito em JavaScript antigo (ES5) de propósito, para funcionar no
+    // Safari do iOS 9 (iPad 2 do balcão). Ao editar, NÃO use: =>, let/const, async/await,
+    // `template`, ...spread, ?. , ??, desestruturação, classes, for...of, fetch, Intl,
+    // String.normalize/padStart, Element.append (já há substituto abaixo) e catch sem (e).
+
     // ===== CONFIGURAÇÃO =====
-    const TITULO = "Rhuan Lanches";
+    var TITULO = "Rhuan Lanches";
 
     // Dados do recebedor usados no Pix Copia e Cola (sem acentos, padrão do Banco Central)
-    const PIX_CHAVE_BRCODE = "+5561998240924"; // chave celular no formato +55DDDNÚMERO
-    const PIX_NOME = "RHUAN LANCHES";          // até 25 caracteres
-    const PIX_CIDADE = "BRASILIA";             // até 15 caracteres
+    var PIX_CHAVE_BRCODE = "+5561998240924"; // chave celular no formato +55DDDNÚMERO
+    var PIX_NOME = "RHUAN LANCHES";          // até 25 caracteres
+    var PIX_CIDADE = "BRASILIA";             // até 15 caracteres
     // WhatsApp para enviar o pedido/comprovante (deixe "" para esconder o botão)
-    const WHATSAPP = "5561998240924";
+    var WHATSAPP = "5561998240924";
     // Endereço do Apps Script (termina em /exec). Ele entrega o cardápio (aba "Produtos" da planilha)
     // e confirma o pagamento sozinho. Veja docs/produtos.md e docs/pagamento-automatico.md
-    const API_URL = "https://script.google.com/macros/s/AKfycbyp_6ShLQf5txn8qUQwRZ8NC7KXMdjtFscJEMSHSyV7qStVdXKhsSSohTo4KfoWmCg/exec";
+    var API_URL = "https://script.google.com/macros/s/AKfycbyp_6ShLQf5txn8qUQwRZ8NC7KXMdjtFscJEMSHSyV7qStVdXKhsSSohTo4KfoWmCg/exec";
+
+    // Modo balcão: abra a loja com ?balcao no fim do endereço no iPad do balcão.
+    // Nele o nome do cliente não fica guardado, o QR Code fica maior e, depois do pedido
+    // (ou de 2 minutos sem ninguém mexer), a loja volta sozinha ao início para o próximo cliente.
+    var BALCAO = /[?&]balcao(=|&|$)/.test(location.search);
+    var BALCAO_INATIVO_MS = 2 * 60 * 1000;   // tempo sem toque para recomeçar
+    var BALCAO_FIM_MS = 20 * 1000;           // tempo na tela "Pagamento confirmado"
 
     // ========================
 
-    const PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent(
+    // ===== COMPATIBILIDADE COM NAVEGADORES ANTIGOS =====
+    (function () {
+      var EP = Element.prototype;
+      if (!EP.append) {
+        EP.append = function () {
+          for (var i = 0; i < arguments.length; i++) {
+            var n = arguments[i];
+            this.appendChild(n && typeof n === "object" ? n : document.createTextNode(String(n)));
+          }
+        };
+      }
+      if (!EP.toggleAttribute) {
+        EP.toggleAttribute = function (nome, forcar) {
+          var ligar = forcar === undefined ? !this.hasAttribute(nome) : !!forcar;
+          if (ligar) this.setAttribute(nome, ""); else this.removeAttribute(nome);
+          return ligar;
+        };
+      }
+      if (window.NodeList && !NodeList.prototype.forEach) NodeList.prototype.forEach = Array.prototype.forEach;
+    })();
+
+    // { passive: true } onde o navegador entende; senão, false
+    var PASSIVO = false;
+    try {
+      window.addEventListener("teste", null, Object.defineProperty({}, "passive", {
+        get: function () { PASSIVO = { passive: true }; return true; }
+      }));
+    } catch (e) {}
+
+    function nada() {}
+    function zeros(s, n) { s = String(s); while (s.length < n) s = "0" + s; return s; }
+    function paresDoMapa(m) { var r = []; m.forEach(function (v, k) { r.push([k, v]); }); return r; }
+    function rolagemY() { return window.pageYOffset || document.documentElement.scrollTop || 0; }
+
+    // Tira acentos (á → a). Usa normalize() quando existe; no Safari antigo, uma tabela.
+    var SEM_ACENTO = {
+      "á": "a", "à": "a", "â": "a", "ã": "a", "ä": "a", "å": "a",
+      "é": "e", "è": "e", "ê": "e", "ë": "e", "í": "i", "ì": "i", "î": "i", "ï": "i",
+      "ó": "o", "ò": "o", "ô": "o", "õ": "o", "ö": "o", "ú": "u", "ù": "u", "û": "u", "ü": "u",
+      "ç": "c", "ñ": "n", "ý": "y", "ÿ": "y"
+    };
+    function tirarAcentos(s) {
+      s = String(s);
+      if (s.normalize) return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      return s.replace(/[\u00c0-\u00ff]/g, function (c) {
+        var minusc = c.toLowerCase(), b = SEM_ACENTO[minusc];
+        if (!b) return c;
+        return c === minusc ? b : b.toUpperCase();
+      });
+    }
+
+    // R$ 1.234,56 (sem depender do Intl, que o Safari antigo não tem)
+    function formatarReais(v) {
+      var centavos = Math.round((Number(v) || 0) * 100);
+      var negativo = centavos < 0;
+      centavos = Math.abs(centavos);
+      var inteiro = String(Math.floor(centavos / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      return (negativo ? "-" : "") + "R$\u00a0" + inteiro + "," + zeros(centavos % 100, 2);
+    }
+
+    var PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M32 66l13-15 9 10 7-7 9 12z" fill="#d9d5cc"/><circle cx="61" cy="40" r="5" fill="#d9d5cc"/></svg>'
     );
     // Ícones do menu de categorias (escolhidos pelo nome da categoria)
-    const ICONES_CATEGORIA = [
+    var ICONES_CATEGORIA = [
       [/bebida|refri|suco|agua|drink|energet/, '<path d="M7 8h10l-1.3 12.1a1 1 0 0 1-1 .9H9.3a1 1 0 0 1-1-.9L7 8z"/><path d="M5.5 8h13"/><path d="M12 8l1.8-5H17"/><path d="M8 13h8"/>'],
       [/doce|bala|chocolate|bombom|sobremesa|confeit/, '<ellipse cx="12" cy="12" rx="4.2" ry="3.6"/><path d="M7.9 11 3.5 8v8l4.4-3M16.1 11l4.4-3v8l-4.4-3"/><path d="M10.5 10.2c.8.9.8 2.7 0 3.6M13.5 10.2c-.8.9-.8 2.7 0 3.6"/>'],
       [/salgad|snack|petisco|amendoim|chips|salgadinho/, '<path d="M6.5 3.5h11M6.5 20.5h11"/><path d="M7.5 3.5c1.2 2.2 1.2 4.8 0 8.5s-1.2 6.3 0 8.5M16.5 3.5c-1.2 2.2-1.2 4.8 0 8.5s1.2 6.3 0 8.5"/><circle cx="12" cy="10" r="1.6"/><path d="M10 14.5h4"/>'],
@@ -914,16 +1046,19 @@
       [/sorvete|gelad|acai/, '<path d="M8 10a4 4 0 1 1 8 0"/><path d="M7 10h10l-5 11-5-11z"/>'],
       [/cafe|cha|quente/, '<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 3.5c-.8 1 .8 2 0 3M12.5 3.5c-.8 1 .8 2 0 3"/>']
     ];
-    const ICONE_CATEGORIA_PADRAO = '<path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/>';
+    var ICONE_CATEGORIA_PADRAO = '<path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/>';
     function iconeCategoria(nome) {
-      const n = normalizar(nome);
-      const achado = ICONES_CATEGORIA.find(([re]) => re.test(n));
+      var n = normalizar(nome), achado = null;
+      for (var i = 0; i < ICONES_CATEGORIA.length; i++) {
+        if (ICONES_CATEGORIA[i][0].test(n)) { achado = ICONES_CATEGORIA[i]; break; }
+      }
       return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
         (achado ? achado[1] : ICONE_CATEGORIA_PADRAO) + "</svg>";
     }
-    const MENOS_MOVIMENTO = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function combinaMidia(q) { return !!(window.matchMedia && window.matchMedia(q).matches); }
+    var MENOS_MOVIMENTO = combinaMidia("(prefers-reduced-motion: reduce)");
 
-    const ICONE = {
+    var ICONE = {
       mais: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
       menos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg>',
       lixo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>',
@@ -933,16 +1068,16 @@
       recibo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>',
       copiar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg>'
     };
-    const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-    const SEM_CATEGORIA = "Produtos";
+    var moeda = { format: formatarReais };
+    var SEM_CATEGORIA = "Produtos";
 
-    const slug = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-");
-    const normalizar = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    function slug(s) { return tirarAcentos(String(s).toLowerCase()).replace(/[^a-z0-9]+/g, "-"); }
+    function normalizar(s) { return tirarAcentos(String(s || "").toLowerCase()); }
 
     function agrupar(lista) {
-      const grupos = new Map();
-      lista.forEach(p => {
-        const cat = (p.categoria || SEM_CATEGORIA).trim();
+      var grupos = new Map();
+      lista.forEach(function (p) {
+        var cat = (p.categoria || SEM_CATEGORIA).trim();
         if (!grupos.has(cat)) grupos.set(cat, []);
         grupos.get(cat).push(p);
       });
@@ -950,38 +1085,38 @@
     }
 
     function imagem(src, alt) {
-      const img = document.createElement("img");
+      var img = document.createElement("img");
       img.alt = alt || "";
-      img.loading = "lazy";
-      img.onload = () => img.classList.add("ok");   // aparece suavemente
-      img.onerror = () => { img.onerror = null; img.src = PLACEHOLDER; };
+      img.setAttribute("loading", "lazy");
+      img.onload = function () { img.classList.add("ok"); };   // aparece suavemente
+      img.onerror = function () { img.onerror = null; img.src = PLACEHOLDER; };
       img.src = src || PLACEHOLDER;
       return img;
     }
 
     function el(tag, classe, texto) {
-      const e = document.createElement(tag);
+      var e = document.createElement(tag);
       if (classe) e.className = classe;
       if (texto !== undefined) e.textContent = texto;
       return e;
     }
 
     function criarCard(p) {
-      const card = el("article", "card");
+      var card = el("article", "card");
       card.dataset.nome = p.nome || "";
       card.dataset.busca = normalizar(p.nome + " " + (p.descricao || ""));
 
-      const box = el("div", "card-img");
+      var box = el("div", "card-img");
       box.appendChild(imagem(p.imagem, p.nome));
 
-      const info = el("div", "card-info");
-      const topo = el("div");
+      var info = el("div", "card-info");
+      var topo = el("div");
       topo.appendChild(el("h3", "card-nome", p.nome || ""));
       topo.appendChild(el("p", "card-desc", p.descricao || (p.categoria || SEM_CATEGORIA).trim()));
 
-      const rodape = el("div", "card-rodape");
+      var rodape = el("div", "card-rodape");
       rodape.appendChild(el("div", "card-preco", moeda.format(Number(p.preco) || 0)));
-      const acoes = el("div", "card-acoes");
+      var acoes = el("div", "card-acoes");
       acoes.dataset.nome = p.nome || "";
       rodape.appendChild(acoes);
       info.append(topo, rodape);
@@ -992,78 +1127,83 @@
     }
 
     // ===== CARRINHO =====
-    const CHAVE_STORAGE = "carrinho-" + slug(TITULO);
-    let catalogo = new Map();   // nome -> produto
-    let carrinho = new Map();   // nome -> quantidade
+    var CHAVE_STORAGE = "carrinho-" + slug(TITULO);
+    var catalogo = new Map();   // nome -> produto
+    var carrinho = new Map();   // nome -> quantidade
 
     function salvarCarrinho() {
-      try { localStorage.setItem(CHAVE_STORAGE, JSON.stringify([...carrinho])); } catch {}
+      try { localStorage.setItem(CHAVE_STORAGE, JSON.stringify(paresDoMapa(carrinho))); } catch (e) {}
     }
     function lerCarrinho() {
       try {
-        const salvo = JSON.parse(localStorage.getItem(CHAVE_STORAGE) || "[]");
-        salvo.forEach(([nome, q]) => { if (catalogo.has(nome) && q > 0) carrinho.set(nome, q); });
-      } catch {}
+        var salvo = JSON.parse(localStorage.getItem(CHAVE_STORAGE) || "[]");
+        salvo.forEach(function (par) {
+          var nome = par[0], q = par[1];
+          if (catalogo.has(nome) && q > 0) carrinho.set(nome, q);
+        });
+      } catch (e) {}
     }
 
-    let ultimoN = 0;
-    let animar = null;    // { nome, delta } da última alteração, para animar o botão certo
+    var ultimoN = 0;
+    var animar = null;    // { nome, delta } da última alteração, para animar o botão certo
     function alterarQtd(nome, delta, origem) {
-      const q = Math.max(0, (carrinho.get(nome) || 0) + delta);
+      var q = Math.max(0, (carrinho.get(nome) || 0) + delta);
       if (q) carrinho.set(nome, q); else carrinho.delete(nome);
       salvarCarrinho();
-      animar = { nome, delta };
+      animar = { nome: nome, delta: delta };
       if (delta > 0 && origem && !painelAberto) voarParaCarrinho(origem);
       atualizarTudo();
       animar = null;
     }
 
-    // Bolinha amarela que "voa" do botão até a barra do carrinho
+    // Bolinha amarela que "voa" do botão até a barra do carrinho (só onde há Web Animations)
     function voarParaCarrinho(origem) {
       if (MENOS_MOVIMENTO || !origem.getBoundingClientRect) return;
-      const r = origem.getBoundingClientRect();
-      const x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
-      const x1 = innerWidth / 2, y1 = innerHeight - 42;
-      const bola = el("div", "voando");
+      var bola = el("div", "voando");
+      if (!bola.animate) return;
+      var r = origem.getBoundingClientRect();
+      var x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
+      var x1 = innerWidth / 2, y1 = innerHeight - 42;
       bola.style.left = x0 + "px";
       bola.style.top = y0 + "px";
       document.body.appendChild(bola);
-      const dx = x1 - x0, dy = y1 - y0;
+      var dx = x1 - x0, dy = y1 - y0;
       bola.animate([
         { transform: "translate(0, 0) scale(1)", opacity: 1 },
-        { transform: `translate(${dx * .5}px, ${dy * .5 - 80}px) scale(1.15)`, opacity: 1, offset: .45 },
-        { transform: `translate(${dx}px, ${dy}px) scale(.4)`, opacity: .2 }
-      ], { duration: 600, easing: "cubic-bezier(.4, 0, .6, 1)" }).onfinish = () => bola.remove();
+        { transform: "translate(" + (dx * .5) + "px, " + (dy * .5 - 80) + "px) scale(1.15)", opacity: 1, offset: .45 },
+        { transform: "translate(" + dx + "px, " + dy + "px) scale(.4)", opacity: .2 }
+      ], { duration: 600, easing: "cubic-bezier(.4, 0, .6, 1)" }).onfinish = function () { bola.remove(); };
     }
 
     function itensCarrinho() {
-      return [...carrinho].map(([nome, qtd]) => {
-        const p = catalogo.get(nome);
-        return { nome, qtd, preco: Number(p.preco) || 0, imagem: p.imagem };
+      return paresDoMapa(carrinho).map(function (par) {
+        var nome = par[0], qtd = par[1];
+        var p = catalogo.get(nome);
+        return { nome: nome, qtd: qtd, preco: Number(p.preco) || 0, imagem: p.imagem };
       });
     }
     function totalCarrinho() {
       // soma em centavos para evitar erro de arredondamento
-      return itensCarrinho().reduce((s, i) => s + Math.round(i.preco * 100) * i.qtd, 0) / 100;
+      return itensCarrinho().reduce(function (s, i) { return s + Math.round(i.preco * 100) * i.qtd; }, 0) / 100;
     }
     function qtdCarrinho() {
-      let n = 0; carrinho.forEach(q => n += q); return n;
+      var n = 0; carrinho.forEach(function (q) { n += q; }); return n;
     }
 
     function criarStepper(nome, sutil) {
-      const box = el("div", "qtd" + (sutil ? " sutil" : ""));
-      const q = carrinho.get(nome) || 0;
-      const menos = el("button");
+      var box = el("div", "qtd" + (sutil ? " sutil" : ""));
+      var q = carrinho.get(nome) || 0;
+      var menos = el("button");
       menos.type = "button";
       menos.innerHTML = q === 1 && sutil ? ICONE.lixo : ICONE.menos;
       menos.setAttribute("aria-label", "Remover um " + nome);
-      menos.onclick = () => alterarQtd(nome, -1, menos);
-      const mais = el("button");
+      menos.onclick = function () { alterarQtd(nome, -1, menos); };
+      var mais = el("button");
       mais.type = "button";
       mais.innerHTML = ICONE.mais;
       mais.setAttribute("aria-label", "Adicionar mais um " + nome);
-      mais.onclick = () => alterarQtd(nome, 1, mais);
-      const num = el("span", "", q);
+      mais.onclick = function () { alterarQtd(nome, 1, mais); };
+      var num = el("span", "", q);
       if (animar && animar.nome === nome) {
         if (q === 1 && animar.delta > 0 && !sutil) box.classList.add("novo");
         else num.classList.add("pula");
@@ -1073,41 +1213,42 @@
     }
 
     function desenharAcoes(acoes) {
-      const nome = acoes.dataset.nome;
-      const q = carrinho.get(nome) || 0;
+      var nome = acoes.dataset.nome;
+      var q = carrinho.get(nome) || 0;
       acoes.innerHTML = "";
-      acoes.closest(".card")?.classList.toggle("no-carrinho", q > 0);
+      var card = acoes.closest ? acoes.closest(".card") : null;
+      if (card) card.classList.toggle("no-carrinho", q > 0);
       if (q) {
         acoes.appendChild(criarStepper(nome));
       } else {
-        const b = el("button", "btn-mais");
+        var b = el("button", "btn-mais");
         b.type = "button";
         b.innerHTML = ICONE.mais;
         b.setAttribute("aria-label", "Adicionar " + nome);
-        b.onclick = () => alterarQtd(nome, 1, b);
+        b.onclick = function () { alterarQtd(nome, 1, b); };
         acoes.appendChild(b);
       }
     }
 
     function atualizarTudo() {
-      document.querySelectorAll(".card-acoes").forEach(desenharAcoes);
-      const n = qtdCarrinho();
-      const ico = document.getElementById("icoQtd");
+      document.querySelectorAll(".card-acoes").forEach(function (acoes) { desenharAcoes(acoes); });
+      var n = qtdCarrinho();
+      var ico = document.getElementById("icoQtd");
       ico.textContent = n;
       ico.dataset.n = n;
       if (n !== ultimoN) {
-        const btnC = document.getElementById("btnCarrinho");
+        var btnC = document.getElementById("btnCarrinho");
         btnC.classList.remove("pula");
         void btnC.offsetWidth;
         btnC.classList.add("pula");
       }
       document.getElementById("btnCarrinho").classList.toggle("cheio", n > 0);
-      const emPagamento = pag && (pag.status === "aguardando" || pag.status === "manual");
+      var emPagamento = pag && (pag.status === "aguardando" || pag.status === "manual");
       document.getElementById("barraRotulo").textContent = emPagamento ? "Ver pagamento" : "Ver carrinho";
       document.getElementById("barraInfo").textContent =
         (n === 1 ? "1 item" : n + " itens") + " • " + moeda.format(totalCarrinho());
 
-      const barra = document.getElementById("barra");
+      var barra = document.getElementById("barra");
       barra.classList.toggle("show", n > 0 && !painelAberto);
       if (n > ultimoN && n > 1) {         // pulinho ao adicionar
         barra.classList.remove("pulo");
@@ -1120,34 +1261,36 @@
     }
 
     // ----- Nome do pagador (obrigatório) -----
-    const CHAVE_NOME = "pagador-" + slug(TITULO);
-    let nomePagador = "";
-    try { nomePagador = localStorage.getItem(CHAVE_NOME) || ""; } catch {}
+    // No modo balcão o nome fica só na memória: cada cliente digita o seu.
+    var CHAVE_NOME = "pagador-" + slug(TITULO);
+    var nomePagador = "";
+    if (!BALCAO) { try { nomePagador = localStorage.getItem(CHAVE_NOME) || ""; } catch (e) {} }
 
     // Nome e sobrenome: pelo menos duas palavras com duas letras ou mais
+    var NAO_LETRA = /[^A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F]/g;
     function nomeValido(n) {
-      const partes = String(n || "").trim().split(/\s+/).filter(p => p.replace(/[^\p{L}]/gu, "").length >= 2);
+      var partes = String(n || "").trim().split(/\s+/).filter(function (p) { return p.replace(NAO_LETRA, "").length >= 2; });
       return partes.length >= 2;
     }
     function salvarNome(n) {
       nomePagador = n.trim().replace(/\s+/g, " ");
-      try { localStorage.setItem(CHAVE_NOME, nomePagador); } catch {}
+      if (!BALCAO) { try { localStorage.setItem(CHAVE_NOME, nomePagador); } catch (e) {} }
       atualizarSaudacao();
     }
     function atualizarSaudacao() {
-      const primeiro = nomeValido(nomePagador) ? nomePagador.split(" ")[0] : "";
+      var primeiro = nomeValido(nomePagador) ? nomePagador.split(" ")[0] : "";
       document.getElementById("ola").textContent = primeiro ? "Olá, " + primeiro + " 👋" : "Olá! 👋";
     }
 
     // ----- Painel -----
-    let painelAberto = false;
-    let etapa = "carrinho";   // "nome" | "carrinho" | "pagamento" | "erro"
-    const painel = document.getElementById("painel");
-    const fundo = document.getElementById("fundo");
-    const corpo = document.getElementById("painelCorpo");
-    const rodape = document.getElementById("painelRodape");
+    var painelAberto = false;
+    var etapa = "carrinho";   // "nome" | "carrinho" | "pagamento" | "erro"
+    var painel = document.getElementById("painel");
+    var fundo = document.getElementById("fundo");
+    var corpo = document.getElementById("painelCorpo");
+    var rodape = document.getElementById("painelRodape");
 
-    let nomeVoltavel = false;
+    var nomeVoltavel = false;
     function voltarPainel() {
       if (etapa === "nome" && nomeVoltavel) { etapa = "carrinho"; desenharCarrinho(); }
       else fecharPainel();
@@ -1157,11 +1300,11 @@
       corpo.innerHTML = "";
       rodape.innerHTML = "";
       corpo.scrollTop = 0;
-      for (const e of [corpo, rodape]) {   // reinicia a animação de entrada
+      [corpo, rodape].forEach(function (e) {   // reinicia a animação de entrada
         e.classList.remove("troca");
         void e.offsetWidth;
         e.classList.add("troca");
-      }
+      });
     }
 
     function abrirPainel() {
@@ -1197,38 +1340,38 @@
       nomeVoltavel = !!podeVoltar;
       titulo(podeVoltar ? "Alterar nome" : "Antes de continuar");
       limparPainel();
-
-      const passo = el("div", "passo");
-      const ico = el("div", "passo-ico");
+      var passo = el("div", "passo");
+      var ico = el("div", "passo-ico");
       ico.innerHTML = ICONE.pessoa;
-      const txt = el("p");
+      var txt = el("p");
       txt.innerHTML = "Informe o nome <b>exatamente como aparece na conta do banco</b> que vai pagar o Pix. É por ele que confirmamos o seu pagamento automaticamente.";
 
-      const campo = el("div", "campo");
-      const lb = el("label", "", "Nome e sobrenome");
+      var campo = el("div", "campo");
+      var lb = el("label", "", "Nome e sobrenome");
       lb.htmlFor = "nomePagador";
-      const inp = el("input");
+      var inp = el("input");
       inp.id = "nomePagador";
       inp.type = "text";
-      inp.autocomplete = "name";
-      inp.autocapitalize = "words";
-      inp.enterKeyHint = "done";
+      inp.setAttribute("autocomplete", BALCAO ? "off" : "name");
+      inp.setAttribute("autocapitalize", "words");
+      inp.setAttribute("autocorrect", "off");
+      inp.setAttribute("enterkeyhint", "done");
       inp.maxLength = 60;
       inp.placeholder = "Ex.: Thiago Ferreira";
       inp.value = nomePagador;
-      const ajuda = el("small", "", "Use o primeiro e o último nome do titular da conta.");
+      var ajuda = el("small", "", "Use o primeiro e o último nome do titular da conta.");
       campo.append(lb, inp, ajuda);
 
-      const dica = el("div", "dica");
+      var dica = el("div", "dica");
       dica.innerHTML = ICONE.info + "<span></span>";
       dica.querySelector("span").textContent = "Se outra pessoa for pagar por você, coloque o nome dela. Com um nome diferente, o pagamento não é confirmado na hora.";
 
       passo.append(ico, el("h3", "", "Qual é o nome do titular da conta?"), txt, campo, dica);
       corpo.appendChild(passo);
 
-      const ok = el("button", "btn", "Continuar");
+      var ok = el("button", "btn", "Continuar");
       ok.disabled = !nomeValido(inp.value);
-      const enviar = () => {
+      var enviar = function () {
         if (!nomeValido(inp.value)) {
           campo.classList.add("erro");
           ajuda.textContent = "Digite nome e sobrenome (ex.: Thiago Ferreira).";
@@ -1239,23 +1382,23 @@
         etapa = "carrinho";
         desenharCarrinho();
       };
-      inp.oninput = () => {
+      inp.oninput = function () {
         ok.disabled = !nomeValido(inp.value);
         if (campo.classList.contains("erro") && nomeValido(inp.value)) {
           campo.classList.remove("erro");
           ajuda.textContent = "Use o primeiro e o último nome do titular da conta.";
         }
       };
-      inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); enviar(); } };
+      inp.onkeydown = function (e) { if (e.key === "Enter" || e.keyCode === 13) { e.preventDefault(); enviar(); } };
       ok.onclick = enviar;
       rodape.appendChild(ok);
-      setTimeout(() => { if (etapa === "nome" && !inp.value) inp.focus(); }, 350);
+      setTimeout(function () { if (etapa === "nome" && !inp.value) inp.focus(); }, 350);
     }
 
     function desenharCarrinho() {
       titulo("Seu pedido");
       limparPainel();
-      const itens = itensCarrinho();
+      var itens = itensCarrinho();
 
       if (!itens.length) {
         corpo.appendChild(el("p", "vazio", "Seu carrinho está vazio. Toque no + dos produtos para adicionar."));
@@ -1263,24 +1406,24 @@
         return;
       }
 
-      const pagador = el("div", "pagador bloco");
-      const pIco = el("div", "pagador-ico");
+      var pagador = el("div", "pagador bloco");
+      var pIco = el("div", "pagador-ico");
       pIco.innerHTML = ICONE.pessoa;
-      const pInfo = el("div", "pagador-info");
+      var pInfo = el("div", "pagador-info");
       pInfo.append(el("div", "rotulo", "Pix será pago por"), el("b", "", nomePagador));
-      pagador.append(pIco, pInfo, botao("Alterar", "", () => desenharNome(true)));
+      pagador.append(pIco, pInfo, botao("Alterar", "", function () { desenharNome(true); }));
       corpo.appendChild(pagador);
 
-      const lista = el("div", "bloco");
+      var lista = el("div", "bloco");
       lista.style.padding = "2px 14px";
-      itens.forEach(i => {
-        const envolve = el("div", "item-swipe");
-        const fundoItem = el("div", "item-fundo");
+      itens.forEach(function (i) {
+        var envolve = el("div", "item-swipe");
+        var fundoItem = el("div", "item-fundo");
         fundoItem.innerHTML = ICONE.lixo + "<span>Remover</span>";
-        const linha = el("div", "item");
-        const img = el("div", "item-img");
+        var linha = el("div", "item");
+        var img = el("div", "item-img");
         img.appendChild(imagem(i.imagem, i.nome));
-        const info = el("div", "item-info");
+        var info = el("div", "item-info");
         info.append(el("div", "item-nome", i.nome), el("div", "item-preco", moeda.format(i.preco * i.qtd)));
         linha.append(img, info, criarStepper(i.nome, true));
         envolve.append(fundoItem, linha);
@@ -1288,45 +1431,65 @@
         lista.appendChild(envolve);
       });
       corpo.appendChild(lista);
-      if (matchMedia("(pointer: coarse)").matches) corpo.appendChild(el("p", "dica-swipe", "Arraste um item para a esquerda para remover"));
+      if (combinaMidia("(pointer: coarse)") || "ontouchstart" in window) corpo.appendChild(el("p", "dica-swipe", "Arraste um item para a esquerda para remover"));
 
-      const n = qtdCarrinho();
-      const total = moeda.format(totalCarrinho());
-      const resumo = el("div", "resumo bloco");
-      const l1 = el("div", "linha");
+      var n = qtdCarrinho();
+      var total = moeda.format(totalCarrinho());
+      var resumo = el("div", "resumo bloco");
+      var l1 = el("div", "linha");
       l1.append(el("span", "", "Subtotal (" + (n === 1 ? "1 item" : n + " itens") + ")"), el("b", "", total));
-      const l2 = el("div", "linha total");
+      var l2 = el("div", "linha total");
       l2.append(el("span", "", "Total"), el("b", "", total));
       resumo.append(l1, l2);
       corpo.appendChild(resumo);
 
       rodape.append(
         botao("Ir para o pagamento", "btn", confirmarPedido),
-        botao("Esvaziar carrinho", "btn-link", () => { carrinho.clear(); salvarCarrinho(); atualizarTudo(); })
+        botao("Esvaziar carrinho", "btn-link", function () { carrinho.clear(); salvarCarrinho(); atualizarTudo(); })
       );
     }
 
     // ----- Pagamento -----
-    const CHAVE_PEDIDO = "pedido-" + slug(TITULO);
-    let pag = null;      // { pedido, valor, total, codigo, itens, auto, aviso, status, expiraEm, pagador }
-    let pagTimer = null; // status: "aguardando" | "manual" | "pago" | "expirado"
+    var CHAVE_PEDIDO = "pedido-" + slug(TITULO);
+    var pag = null;      // { pedido, valor, total, codigo, itens, auto, aviso, status, expiraEm, pagador }
+    var pagTimer = null; // status: "aguardando" | "manual" | "pago" | "expirado"
 
     function salvarPag() {
       try {
         if (pag && pag.auto && pag.status === "aguardando") localStorage.setItem(CHAVE_PEDIDO, JSON.stringify(pag));
         else localStorage.removeItem(CHAVE_PEDIDO);
-      } catch {}
+      } catch (e) {}
     }
     function pararPag() { clearInterval(pagTimer); pagTimer = null; }
     function descartarPag() { pararPag(); pag = null; salvarPag(); }
 
-    async function chamarApi(params, ms) {
-      const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), ms || 15000);
-      try {
-        const r = await fetch(API_URL + "?" + new URLSearchParams(params), { signal: ctl.signal, cache: "no-store" });
-        return await r.json();
-      } finally { clearTimeout(t); }
+    // Chama o Apps Script e devolve uma Promise com o JSON da resposta.
+    // Usa XMLHttpRequest porque o Safari do iOS 9 não tem fetch.
+    function chamarApi(params, ms) {
+      return new Promise(function (resolve, reject) {
+        var partes = [];
+        for (var k in params) {
+          if (Object.prototype.hasOwnProperty.call(params, k)) partes.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));
+        }
+        partes.push("_=" + Date.now());   // evita resposta guardada em cache
+        var xhr = new XMLHttpRequest();
+        var terminou = false;
+        function fim(erro, dados) {
+          if (terminou) return;
+          terminou = true;
+          clearTimeout(limite);
+          if (erro) reject(erro); else resolve(dados);
+        }
+        var limite = setTimeout(function () { try { xhr.abort(); } catch (e) {} fim(new Error("tempo esgotado")); }, ms || 15000);
+        xhr.onload = function () {
+          var dados;
+          try { dados = JSON.parse(xhr.responseText); } catch (e) { return fim(e); }
+          fim(null, dados);
+        };
+        xhr.onerror = function () { fim(new Error("sem conexão")); };
+        xhr.open("GET", API_URL + "?" + partes.join("&"), true);
+        xhr.send();
+      });
     }
 
     function telaMensagem(texto, voltar) {
@@ -1334,67 +1497,64 @@
       limparPainel();
       if (!voltar) corpo.appendChild(el("div", "spinner"));
       corpo.appendChild(el("p", "vazio", texto));
-      if (voltar) rodape.appendChild(botao("Voltar ao carrinho", "btn sec", () => { etapa = "carrinho"; desenharCarrinho(); }));
+      if (voltar) rodape.appendChild(botao("Voltar ao carrinho", "btn sec", function () { etapa = "carrinho"; desenharCarrinho(); }));
     }
 
-    async function confirmarPedido() {
-      const itens = itensCarrinho();
-      const total = totalCarrinho();
+    function confirmarPedido() {
+      var itens = itensCarrinho();
+      var total = totalCarrinho();
       if (!itens.length || total <= 0) return;
       if (!nomeValido(nomePagador)) return desenharNome(false);
 
       descartarPag();
       etapa = "pagamento";
-      let auto = false, pedido = "", valor = total, expiraEm = 0, aviso = "";
+      var itensPedido = itens.map(function (i) { return { nome: i.nome, qtd: i.qtd, preco: i.preco }; });
 
-      if (API_URL) {
-        telaMensagem("Gerando seu pagamento…");
-        try {
-          const r = await chamarApi({
-            action: "criar",
-            nome: nomePagador,
-            itens: JSON.stringify(itens.map(i => ({ nome: i.nome, qtd: i.qtd, preco: i.preco })))
-          });
-          if (r.ok) {
-            auto = true; pedido = r.pedido; valor = Number(r.valor); expiraEm = Number(r.expiraEm) || 0;
-          } else if (r.erro === "ocupado") {
-            etapa = "erro";
-            return telaMensagem("Há muitos pedidos aguardando pagamento agora. Tente novamente em alguns minutos.", true);
-          } else if (r.erro === "nome_invalido") {
-            return desenharNome(true);
-          } else if (r.erro === "produto_desconhecido" || r.erro === "itens_invalidos") {
-            etapa = "erro";
-            buscarCardapio().then(lista => { if (lista) trocarCardapio(lista); });
-            return telaMensagem("Algum item do carrinho mudou ou não está mais disponível. Confira o carrinho e tente de novo.", true);
-          } else {
-            throw new Error(r.erro);
-          }
-        } catch {
-          aviso = "Não foi possível confirmar o pagamento automaticamente. Depois de pagar, envie o comprovante pelo WhatsApp.";
-        }
+      function concluir(auto, pedido, valor, expiraEm, aviso) {
+        if (!pedido) pedido = "PED" + Date.now().toString(36).toUpperCase();
+        if (etapa !== "pagamento") return; // o usuário saiu da tela enquanto o pedido era criado
+        pag = {
+          pedido: pedido, valor: valor, total: total, auto: auto, aviso: aviso, expiraEm: expiraEm, pagador: nomePagador,
+          status: auto ? "aguardando" : "manual",
+          itens: itensPedido,
+          codigo: gerarPixCopiaECola({ chave: PIX_CHAVE_BRCODE, nome: PIX_NOME, cidade: PIX_CIDADE, valor: valor, txid: pedido })
+        };
+        salvarPag();
+        desenharPagamento();
+        atualizarTudo();
+        if (auto) iniciarPoll();
       }
-      if (!pedido) pedido = "PED" + Date.now().toString(36).toUpperCase();
-      if (etapa !== "pagamento") return; // o usuário saiu da tela enquanto o pedido era criado
 
-      pag = {
-        pedido, valor, total, auto, aviso, expiraEm, pagador: nomePagador,
-        status: auto ? "aguardando" : "manual",
-        itens: itens.map(i => ({ nome: i.nome, qtd: i.qtd, preco: i.preco })),
-        codigo: gerarPixCopiaECola({ chave: PIX_CHAVE_BRCODE, nome: PIX_NOME, cidade: PIX_CIDADE, valor, txid: pedido })
-      };
-      salvarPag();
-      desenharPagamento();
-      atualizarTudo();
-      if (auto) iniciarPoll();
+      // r = resposta do Apps Script, ou null se não deu para falar com ele
+      function tratar(r) {
+        if (r && r.ok) return concluir(true, r.pedido, Number(r.valor), Number(r.expiraEm) || 0, "");
+        if (r && r.erro === "ocupado") {
+          etapa = "erro";
+          return telaMensagem("Há muitos pedidos aguardando pagamento agora. Tente novamente em alguns minutos.", true);
+        }
+        if (r && r.erro === "nome_invalido") return desenharNome(true);
+        if (r && (r.erro === "produto_desconhecido" || r.erro === "itens_invalidos")) {
+          etapa = "erro";
+          buscarCardapio().then(function (lista) { if (lista) trocarCardapio(lista); });
+          return telaMensagem("Algum item do carrinho mudou ou não está mais disponível. Confira o carrinho e tente de novo.", true);
+        }
+        concluir(false, "", total, 0, BALCAO
+          ? "Não foi possível confirmar o pagamento automaticamente. Depois de pagar, mostre o comprovante no balcão."
+          : "Não foi possível confirmar o pagamento automaticamente. Depois de pagar, envie o comprovante pelo WhatsApp.");
+      }
+
+      if (!API_URL) return concluir(false, "", total, 0, "");
+      telaMensagem("Gerando seu pagamento…");
+      chamarApi({ action: "criar", nome: nomePagador, itens: JSON.stringify(itensPedido) })
+        .then(tratar, function () { tratar(null); });
     }
 
     function iniciarPoll() {
       pararPag();
-      const verificar = async () => {
+      var verificar = function () {
         if (!pag || pag.status !== "aguardando") return pararPag();
-        const id = pag.pedido;
-        try {
-          const r = await chamarApi({ action: "status", pedido: id }, 10000);
+        var id = pag.pedido;
+        chamarApi({ action: "status", pedido: id }, 10000).then(function (r) {
           if (!pag || pag.pedido !== id || pag.status !== "aguardando") return;
           if (r.status === "pago") pagamentoConfirmado();
           else if (r.status === "expirado" || r.status === "nao_encontrado") {
@@ -1404,12 +1564,13 @@
             if (painelAberto && etapa === "pagamento") desenharPagamento();
             atualizarTudo();
           }
-        } catch { /* sem internet agora: tenta de novo no próximo ciclo */ }
+        }).then(null, nada);   // sem internet agora: tenta de novo no próximo ciclo
       };
       pagTimer = setInterval(verificar, 4000);
       verificar();
     }
 
+    var fimTimer = null;
     function pagamentoConfirmado() {
       pararPag();
       pag.status = "pago";
@@ -1419,27 +1580,28 @@
       if (painelAberto) { etapa = "pagamento"; desenharPagamento(); }
       else avisar("Pagamento confirmado! Pedido " + pag.pedido, 5000);
       atualizarTudo();
+      if (BALCAO) {   // deixa a confirmação na tela um tempo e recomeça para o próximo cliente
+        clearTimeout(fimTimer);
+        fimTimer = setTimeout(novoCliente, BALCAO_FIM_MS);
+      }
     }
 
     function resumoPedido(p, semNumero) {
-      const resumo = el("div", "pg-resumo bloco");
+      var resumo = el("div", "pg-resumo bloco");
       if (!semNumero) {
         resumo.innerHTML = "<div>Pedido <b></b></div>";
         resumo.querySelector("b").textContent = p.pedido;
       }
-      p.itens.forEach(i => resumo.appendChild(el("div", "", i.qtd + "× " + i.nome + " — " + moeda.format(i.preco * i.qtd))));
+      p.itens.forEach(function (i) { resumo.appendChild(el("div", "", i.qtd + "× " + i.nome + " — " + moeda.format(i.preco * i.qtd))); });
       return resumo;
     }
 
     function botaoZap(p) {
-      if (!WHATSAPP) return null;
-      const linhas = [
-        "Olá! Fiz o pedido " + p.pedido + (p.pagador ? " (" + p.pagador + ")" : "") + ":",
-        ...p.itens.map(i => "• " + i.qtd + "x " + i.nome + " — " + moeda.format(i.preco * i.qtd)),
-        "Total: " + moeda.format(p.valor),
-        "Segue o comprovante do Pix."
-      ];
-      const a = el("a", "btn zap", "Enviar comprovante no WhatsApp");
+      if (!WHATSAPP || BALCAO) return null;   // no balcão o WhatsApp abriria no iPad, não no celular do cliente
+      var linhas = ["Olá! Fiz o pedido " + p.pedido + (p.pagador ? " (" + p.pagador + ")" : "") + ":"]
+        .concat(p.itens.map(function (i) { return "• " + i.qtd + "x " + i.nome + " — " + moeda.format(i.preco * i.qtd); }))
+        .concat(["Total: " + moeda.format(p.valor), "Segue o comprovante do Pix."]);
+      var a = el("a", "btn zap", "Enviar comprovante no WhatsApp");
       a.target = "_blank";
       a.rel = "noopener";
       a.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(linhas.join("\n"));
@@ -1447,19 +1609,20 @@
     }
 
     function botao(texto, classe, fn) {
-      const b = el("button", classe, texto);
+      var b = el("button", classe, texto);
       b.type = "button";
       b.onclick = fn;
       return b;
     }
 
     function etapas(lista) {
-      const ol = el("ol", "etapas bloco");
-      lista.forEach(([estado, nome, sub]) => {
-        const li = el("li", "etapa " + estado);
-        const ponto = el("span", "etapa-ponto");
+      var ol = el("ol", "etapas bloco");
+      lista.forEach(function (item) {
+        var estado = item[0], nome = item[1], sub = item[2];
+        var li = el("li", "etapa " + estado);
+        var ponto = el("span", "etapa-ponto");
         if (estado === "feita") ponto.innerHTML = ICONE.check;
-        const txt = el("span", "etapa-txt");
+        var txt = el("span", "etapa-txt");
         txt.appendChild(el("b", "", nome));
         if (sub) txt.appendChild(el("small", "", sub));
         li.append(ponto, txt);
@@ -1469,41 +1632,44 @@
     }
 
     function desenharPagamento() {
-      const p = pag;
+      var p = pag;
       titulo(p.status === "pago" ? "Pedido confirmado" : "Pagamento via Pix");
       limparPainel();
-      const pg = el("div", "pg");
+      var pg = el("div", "pg");
 
       if (p.status === "pago") {
-        const ok = el("div", "pg-ok");
-        const check = el("div", "pg-check");
+        var ok = el("div", "pg-ok");
+        var check = el("div", "pg-check");
         check.innerHTML = ICONE.check;
         ok.append(check, el("strong", "", "Pagamento confirmado!"), el("span", "", "Oba! Seu pedido foi pago com sucesso."));
-        const det = el("div", "detalhes bloco");
-        [["Pedido", "#" + p.pedido], ["Pago por", p.pagador || "—"], ["Total", moeda.format(p.valor)]].forEach(([a, b]) => {
-          const l = el("div", "linha");
-          l.append(el("span", "", a), el("b", "", b));
+        var det = el("div", "detalhes bloco");
+        [["Pedido", "#" + p.pedido], ["Pago por", p.pagador || "—"], ["Total", moeda.format(p.valor)]].forEach(function (par) {
+          var l = el("div", "linha");
+          l.append(el("span", "", par[0]), el("b", "", par[1]));
           det.appendChild(l);
         });
         pg.append(ok, det, resumoPedido(p, true));
         corpo.appendChild(pg);
-        rodape.appendChild(botao("Continuar comprando", "btn", () => { descartarPag(); fecharPainel(); }));
+        if (BALCAO) rodape.appendChild(botao("Novo pedido", "btn", novoCliente));
+        else rodape.appendChild(botao("Continuar comprando", "btn", function () { descartarPag(); fecharPainel(); }));
         return;
       }
 
       if (p.status === "expirado") {
         pg.append(
-          el("p", "vazio", "Este pedido expirou. Volte ao carrinho para gerar um novo pagamento. Se você já pagou, envie o comprovante pelo WhatsApp."),
+          el("p", "vazio", BALCAO
+            ? "Este pedido expirou. Volte ao carrinho para gerar um novo pagamento. Se você já pagou, mostre o comprovante no balcão."
+            : "Este pedido expirou. Volte ao carrinho para gerar um novo pagamento. Se você já pagou, envie o comprovante pelo WhatsApp."),
           resumoPedido(p)
         );
         corpo.appendChild(pg);
-        const zap = botaoZap(p);
-        if (zap) rodape.appendChild(zap);
-        rodape.appendChild(botao("Voltar ao carrinho", "btn sec", () => { descartarPag(); etapa = "carrinho"; desenharCarrinho(); atualizarTudo(); }));
+        var zapExp = botaoZap(p);
+        if (zapExp) rodape.appendChild(zapExp);
+        rodape.appendChild(botao("Voltar ao carrinho", "btn sec", function () { descartarPag(); etapa = "carrinho"; desenharCarrinho(); atualizarTudo(); }));
         return;
       }
 
-      const valor = el("div", "pg-valor");
+      var valor = el("div", "pg-valor");
       valor.append(el("small", "", "Pague exatamente"), el("strong", "", moeda.format(p.valor)));
       pg.appendChild(valor);
 
@@ -1517,112 +1683,131 @@
       if (p.aviso) pg.appendChild(el("div", "pg-nota", p.aviso));
 
       try {
-        const q = qrcode(0, "M");
+        var q = qrcode(0, "M");
         q.addData(p.codigo);
         q.make();
-        const qr = el("div", "pg-qr");
+        var qr = el("div", "pg-qr");
         qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
         pg.appendChild(qr);
-      } catch {}
+      } catch (e) {}
 
-      const blocoCodigo = el("div");
-      const area = el("textarea", "pg-codigo");
-      area.readOnly = true;
-      area.rows = 4;
-      area.value = p.codigo;
-      area.onclick = () => area.select();
-      blocoCodigo.append(el("div", "pg-label", "Pix Copia e Cola"), area);
-      pg.appendChild(blocoCodigo);
+      var passos = el("ol", "pg-passos");
+      if (BALCAO) {
+        // No balcão o cliente paga pelo celular lendo o QR Code da tela do iPad
+        ["Abra o app do seu banco no celular.",
+         "Escolha Pix › Pagar com QR Code e aponte a câmera para esta tela.",
+         "Confira o valor e o recebedor, e confirme o pagamento."].forEach(function (t) { passos.appendChild(el("li", "", t)); });
+        pg.append(passos, resumoPedido(p));
+        corpo.appendChild(pg);
+      } else {
+        var blocoCodigo = el("div");
+        var area = el("textarea", "pg-codigo");
+        area.readOnly = true;
+        area.rows = 4;
+        area.value = p.codigo;
+        area.onclick = function () { area.select(); };
+        blocoCodigo.append(el("div", "pg-label", "Pix Copia e Cola"), area);
+        pg.appendChild(blocoCodigo);
 
-      const passos = el("ol", "pg-passos");
-      ["Toque em “Copiar código Pix”.",
-       "No app do seu banco, escolha Pix › Pix Copia e Cola.",
-       "Confira o valor e o recebedor, e confirme o pagamento."].forEach(t => passos.appendChild(el("li", "", t)));
-      pg.append(passos, resumoPedido(p));
-      corpo.appendChild(pg);
+        ["Toque em “Copiar código Pix”.",
+         "No app do seu banco, escolha Pix › Pix Copia e Cola.",
+         "Confira o valor e o recebedor, e confirme o pagamento."].forEach(function (t) { passos.appendChild(el("li", "", t)); });
+        pg.append(passos, resumoPedido(p));
+        corpo.appendChild(pg);
 
-      const copiar = botao("Copiar código Pix", "btn", () => copiarTexto(p.codigo, "Código Pix copiado"));
-      copiar.insertAdjacentHTML("afterbegin", ICONE.copiar);
-      rodape.appendChild(copiar);
+        var copiar = botao("Copiar código Pix", "btn", function () { copiarTexto(p.codigo, "Código Pix copiado"); });
+        copiar.insertAdjacentHTML("afterbegin", ICONE.copiar);
+        rodape.appendChild(copiar);
+      }
       if (!p.auto) {
-        const zap = botaoZap(p);
+        var zap = botaoZap(p);
         if (zap) rodape.appendChild(zap);
-        rodape.appendChild(botao("Já paguei — novo pedido", "btn sec", () => { descartarPag(); carrinho.clear(); salvarCarrinho(); fecharPainel(); }));
+        rodape.appendChild(botao("Já paguei — novo pedido", "btn sec", BALCAO ? novoCliente
+          : function () { descartarPag(); carrinho.clear(); salvarCarrinho(); fecharPainel(); }));
       }
       rodape.appendChild(botao(p.auto ? "Cancelar e editar o carrinho" : "Voltar e editar o carrinho", "btn-link",
-        () => { descartarPag(); etapa = "carrinho"; desenharCarrinho(); atualizarTudo(); }));
+        function () { descartarPag(); etapa = "carrinho"; desenharCarrinho(); atualizarTudo(); }));
     }
 
     // ===== PIX COPIA E COLA (BR Code estático, padrão EMV do Banco Central) =====
     function semAcento(s, max) {
-      return s.normalize("NFD").replace(/[̀-ͯ]/g, "")
+      return tirarAcentos(s)
         .replace(/[^A-Za-z0-9 .\-]/g, "").trim().toUpperCase().slice(0, max);
     }
     function campo(id, valor) {
-      return id + String(valor.length).padStart(2, "0") + valor;
+      return id + zeros(valor.length, 2) + valor;
     }
     function crc16(str) {
-      let crc = 0xFFFF;
-      for (let i = 0; i < str.length; i++) {
+      var crc = 0xFFFF;
+      for (var i = 0; i < str.length; i++) {
         crc ^= str.charCodeAt(i) << 8;
-        for (let j = 0; j < 8; j++) {
+        for (var j = 0; j < 8; j++) {
           crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
           crc &= 0xFFFF;
         }
       }
-      return crc.toString(16).toUpperCase().padStart(4, "0");
+      return zeros(crc.toString(16).toUpperCase(), 4);
     }
-    function gerarPixCopiaECola({ chave, nome, cidade, valor, txid }) {
-      const conta = campo("00", "br.gov.bcb.pix") + campo("01", chave);
-      const txidLimpo = (txid || "***").replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || "***";
-      const payload =
+    function gerarPixCopiaECola(d) {   // d = { chave, nome, cidade, valor, txid }
+      var conta = campo("00", "br.gov.bcb.pix") + campo("01", d.chave);
+      var txidLimpo = (d.txid || "***").replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || "***";
+      var payload =
         campo("00", "01") +
         campo("26", conta) +
         campo("52", "0000") +
         campo("53", "986") +
-        campo("54", valor.toFixed(2)) +
+        campo("54", d.valor.toFixed(2)) +
         campo("58", "BR") +
-        campo("59", semAcento(nome, 25)) +
-        campo("60", semAcento(cidade, 15)) +
+        campo("59", semAcento(d.nome, 25)) +
+        campo("60", semAcento(d.cidade, 15)) +
         campo("62", campo("05", txidLimpo)) +
         "6304";
       return payload + crc16(payload);
     }
 
-    async function copiarTexto(texto, aviso) {
-      try {
-        await navigator.clipboard.writeText(texto);
-      } catch {
-        const tmp = document.createElement("textarea");
+    function copiarTexto(texto, aviso) {
+      function jeitoAntigo() {
+        var tmp = document.createElement("textarea");
         tmp.value = texto;
+        tmp.setAttribute("readonly", "");
+        tmp.style.position = "fixed";
+        tmp.style.opacity = "0";
         document.body.appendChild(tmp);
         tmp.select();
-        document.execCommand("copy");
+        try { tmp.setSelectionRange(0, texto.length); } catch (e) {}
+        try { document.execCommand("copy"); } catch (e) {}
         tmp.remove();
       }
-      avisar(aviso);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(function () { avisar(aviso); }, function () { jeitoAntigo(); avisar(aviso); });
+      } else {
+        jeitoAntigo();
+        avisar(aviso);
+      }
     }
 
-    let toastTimer;
+    var toastTimer;
     function avisar(msg, ms) {
-      const t = document.getElementById("toast");
+      var t = document.getElementById("toast");
       t.textContent = msg;
       t.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => t.classList.remove("show"), ms || 1800);
+      toastTimer = setTimeout(function () { t.classList.remove("show"); }, ms || 1800);
     }
 
     document.getElementById("barra").onclick = abrirPainel;
     document.getElementById("btnCarrinho").onclick = abrirPainel;
     document.getElementById("fechar").onclick = voltarPainel;
     fundo.onclick = fecharPainel;
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && painelAberto) fecharPainel(); });
+    document.addEventListener("keydown", function (e) {
+      if ((e.key === "Escape" || e.keyCode === 27) && painelAberto) fecharPainel();
+    });
 
     // ===== LISTA DE PRODUTOS =====
     function render(lista) {
-      const main = document.getElementById("conteudo");
-      const cats = document.getElementById("cats");
-      const fixo = document.getElementById("catsFixoIn");
+      var main = document.getElementById("conteudo");
+      var cats = document.getElementById("cats");
+      var fixo = document.getElementById("catsFixoIn");
       main.innerHTML = "";
       cats.innerHTML = "";
       fixo.innerHTML = "";
@@ -1632,51 +1817,51 @@
         return;
       }
 
-      const grupos = agrupar(lista);
-      let i = 0, ordem = 0;
-      grupos.forEach((itens, cat) => {
-        const id = "cat-" + slug(cat);
-        const secao = el("section", "secao");
+      var grupos = agrupar(lista);
+      var i = 0, ordem = 0;
+      grupos.forEach(function (itens, cat) {
+        var id = "cat-" + slug(cat);
+        var secao = el("section", "secao");
         secao.id = id;
-        const grid = el("div", "grid");
-        itens.forEach(p => {
-          const card = criarCard(p);
+        var grid = el("div", "grid");
+        itens.forEach(function (p) {
+          var card = criarCard(p);
           card.style.setProperty("--i", Math.min(ordem++, 12));
           grid.appendChild(card);
         });
-        const cab = el("div", "titulo-secao");
+        var cab = el("div", "titulo-secao");
         cab.append(el("h2", "", cat), el("span", "", itens.length === 1 ? "1 item" : itens.length + " itens"));
         secao.append(cab, grid);
         main.appendChild(secao);
 
         // Item do menu de categorias, com ícone
-        const btn = el("button", "cat" + (i === 0 ? " ativa" : ""));
+        var btn = el("button", "cat" + (i === 0 ? " ativa" : ""));
         btn.type = "button";
         btn.dataset.alvo = id;
         btn.style.setProperty("--i", i);
-        const c = el("span", "cat-img");
+        var c = el("span", "cat-img");
         c.innerHTML = iconeCategoria(cat);
         btn.append(c, el("span", "", cat));
-        btn.onclick = () => irPara(id);
+        btn.onclick = function () { irPara(id); };
         cats.appendChild(btn);
 
         // Mesma categoria, em versão compacta, para a barra fixa
-        const pill = el("button", "pill" + (i === 0 ? " ativa" : ""));
+        var pill = el("button", "pill" + (i === 0 ? " ativa" : ""));
         pill.type = "button";
         pill.tabIndex = -1;
         pill.dataset.alvo = id;
-        const pi = el("span", "pill-ico");
+        var pi = el("span", "pill-ico");
         pi.innerHTML = iconeCategoria(cat);
         pill.append(pi, el("span", "", cat));
-        pill.onclick = () => irPara(id);
+        pill.onclick = function () { irPara(id); };
         fixo.appendChild(pill);
         i++;
       });
 
-      const nada = el("p", "vazio", "Nenhum produto encontrado.");
-      nada.id = "semResultado";
-      nada.hidden = true;
-      main.appendChild(nada);
+      var semNada = el("p", "vazio", "Nenhum produto encontrado.");
+      semNada.id = "semResultado";
+      semNada.hidden = true;
+      main.appendChild(semNada);
 
       document.getElementById("blocoCats").hidden = grupos.size < 2;
       document.getElementById("catsFixo").hidden = grupos.size < 2;
@@ -1684,86 +1869,106 @@
     }
 
     // Depois de tocar numa categoria, ela fica marcada até o usuário rolar por conta própria
-    let travaAte = 0, travaY = null, categoriaAtual = null;
+    var travaAte = 0, travaY = null, categoriaAtual = null;
+    var ROLAGEM_SUAVE = "scrollBehavior" in document.documentElement.style;
     function irPara(id) {
       marcarCategoria(id);
       travaAte = Date.now() + 1000;
       travaY = null;
-      setTimeout(() => { travaY = scrollY; }, 1050);
-      document.getElementById(id).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      setTimeout(function () { travaY = rolagemY(); }, 1050);
+      var alvo = document.getElementById(id);
+      if (ROLAGEM_SUAVE) {
+        alvo.scrollIntoView({ behavior: combinaMidia("(prefers-reduced-motion: reduce)") ? "auto" : "smooth" });
+      } else {
+        // Safari antigo: sem rolagem suave nem scroll-margin-top, desconta a barra fixa (70px) na mão
+        window.scrollTo(0, alvo.getBoundingClientRect().top + rolagemY() - 70);
+      }
     }
 
     // Marca a categoria ativa nos dois menus e centraliza o item, sem rolar a página
     function marcarCategoria(id) {
       categoriaAtual = id;
-      document.querySelectorAll(".cat[data-alvo], .pill[data-alvo]").forEach(b => {
-        const ativa = b.dataset.alvo === id;
+      document.querySelectorAll(".cat[data-alvo], .pill[data-alvo]").forEach(function (b) {
+        var ativa = b.dataset.alvo === id;
         b.classList.toggle("ativa", ativa);
         if (ativa) {
-          const trilho = b.parentElement;
-          trilho.scrollTo({ left: b.offsetLeft - (trilho.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
+          var trilho = b.parentElement;
+          var x = b.offsetLeft - (trilho.clientWidth - b.offsetWidth) / 2;
+          if (ROLAGEM_SUAVE && trilho.scrollTo) trilho.scrollTo({ left: x, behavior: "smooth" });
+          else trilho.scrollLeft = x;
         }
       });
     }
 
     // Mostra a barra fixa quando o menu de categorias some por cima da tela
+    var catsOriginal = document.getElementById("cats");
+    var catsFixo = document.getElementById("catsFixo");
+    function ligarBarraFixa(on) {
+      if (catsFixo.classList.contains("on") === on) return;
+      catsFixo.classList.toggle("on", on);
+      catsFixo.setAttribute("aria-hidden", on ? "false" : "true");
+      catsFixo.querySelectorAll(".pill").forEach(function (p) { p.tabIndex = on ? 0 : -1; });
+    }
     (function barraCategoriasFixa() {
-      const original = document.getElementById("cats");
-      const fixo = document.getElementById("catsFixo");
-      new IntersectionObserver(([e]) => {
-        const on = !e.isIntersecting && e.boundingClientRect.top < 0;
-        fixo.classList.toggle("on", on);
-        fixo.setAttribute("aria-hidden", on ? "false" : "true");
-        fixo.querySelectorAll(".pill").forEach(p => { p.tabIndex = on ? 0 : -1; });
-      }).observe(original);
+      if (window.IntersectionObserver) {
+        new IntersectionObserver(function (entradas) {
+          var e = entradas[0];
+          ligarBarraFixa(!e.isIntersecting && e.boundingClientRect.top < 0);
+        }).observe(catsOriginal);
+      }
 
-      let pendente = false;
-      addEventListener("scroll", () => {
+      var pendente = false;
+      var aoRolar = function () {
+        if (!window.IntersectionObserver) ligarBarraFixa(catsOriginal.getBoundingClientRect().bottom <= 0);
+        atualizarCategoriaAtiva();
+      };
+      window.addEventListener("scroll", function () {
         if (pendente) return;
         pendente = true;
-        requestAnimationFrame(() => { pendente = false; atualizarCategoriaAtiva(); });
-      }, { passive: true });
+        requestAnimationFrame(function () { pendente = false; aoRolar(); });
+      }, PASSIVO);
     })();
 
     // Categoria ativa = última seção que já chegou logo abaixo da barra fixa.
     // No fim da página a última seção pode nem chegar lá: marca ela mesmo assim.
     function atualizarCategoriaAtiva() {
       if (Date.now() < travaAte) return;
+      var y = rolagemY();
       if (travaY !== null) {
-        if (Math.abs(scrollY - travaY) < 40) return;
+        if (Math.abs(y - travaY) < 40) return;
         travaY = null;
       }
-      const secoes = [...document.querySelectorAll(".secao:not([hidden])")];
+      var secoes = Array.prototype.slice.call(document.querySelectorAll(".secao:not([hidden])"));
       if (!secoes.length) return;
-      let atual = secoes[0];
-      if (scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 4) {
+      var atual = secoes[0];
+      if (y > 0 && innerHeight + y >= document.documentElement.scrollHeight - 4) {
         atual = secoes[secoes.length - 1];
       } else {
-        secoes.forEach(sec => { if (sec.getBoundingClientRect().top <= 110) atual = sec; });
+        secoes.forEach(function (sec) { if (sec.getBoundingClientRect().top <= 110) atual = sec; });
       }
       if (atual.id !== categoriaAtual) marcarCategoria(atual.id);
     }
 
     // Busca por nome
     function filtrar(termo) {
-      const t = normalizar(termo).trim();
-      let algum = false;
-      document.querySelectorAll(".secao").forEach(secao => {
-        let visiveis = 0;
-        secao.querySelectorAll(".card").forEach(card => {
-          const ok = !t || card.dataset.busca.includes(t);
+      var t = normalizar(termo).trim();
+      var algum = false;
+      document.querySelectorAll(".secao").forEach(function (secao) {
+        var visiveis = 0;
+        secao.querySelectorAll(".card").forEach(function (card) {
+          var ok = !t || card.dataset.busca.indexOf(t) !== -1;
           card.hidden = !ok;
           if (ok) visiveis++;
         });
         secao.hidden = visiveis === 0;
-        document.querySelectorAll('[data-alvo="' + secao.id + '"]').forEach(b => b.toggleAttribute("hidden", visiveis === 0));
+        document.querySelectorAll('[data-alvo="' + secao.id + '"]').forEach(function (b) { b.toggleAttribute("hidden", visiveis === 0); });
         if (visiveis) algum = true;
       });
-      const nada = document.getElementById("semResultado");
-      if (nada) nada.hidden = algum;
+      var semNada = document.getElementById("semResultado");
+      if (semNada) semNada.hidden = algum;
       observar();
     }
-    document.getElementById("busca").addEventListener("input", e => filtrar(e.target.value));
+    document.getElementById("busca").addEventListener("input", function (e) { filtrar(e.target.value); });
 
     function observar() {
       categoriaAtual = null;
@@ -1774,34 +1979,37 @@
     // ===== CARDÁPIO (aba "Produtos" da planilha, entregue pelo Apps Script) =====
     // A última lista recebida fica guardada no aparelho: o site abre na hora com ela e
     // troca pela versão da planilha assim que o Apps Script responde.
-    const CHAVE_CARDAPIO = "cardapio-" + slug(TITULO);
-    let cardapioTexto = "";
+    var CHAVE_CARDAPIO = "cardapio-" + slug(TITULO);
+    var cardapioTexto = "";
 
     function cardapioSalvo() {
       try {
-        const lista = JSON.parse(localStorage.getItem(CHAVE_CARDAPIO) || "null");
+        var lista = JSON.parse(localStorage.getItem(CHAVE_CARDAPIO) || "null");
         return Array.isArray(lista) && lista.length ? lista : null;
-      } catch { return null; }
+      } catch (e) { return null; }
     }
 
-    async function buscarCardapio() {
-      if (!API_URL) return null;
-      for (let tentativa = 0; tentativa < 2; tentativa++) {
-        try {
-          const r = await chamarApi({ action: "produtos" }, 20000);
+    // Busca o cardápio (até 2 tentativas). Promise com a lista, ou null.
+    function buscarCardapio() {
+      if (!API_URL) return Promise.resolve(null);
+      function tentar(n) {
+        var deNovo = function () { return n < 1 ? tentar(n + 1) : null; };
+        return chamarApi({ action: "produtos" }, 20000).then(function (r) {
           if (r && r.ok && Array.isArray(r.produtos)) {
-            try { localStorage.setItem(CHAVE_CARDAPIO, JSON.stringify(r.produtos)); } catch {}
+            try { localStorage.setItem(CHAVE_CARDAPIO, JSON.stringify(r.produtos)); } catch (e) {}
             return r.produtos;
           }
           if (r && r.servico) return null; // Apps Script na versão antiga, sem a aba Produtos
-        } catch {}
+          return deNovo();
+        }, deNovo);
       }
-      return null;
+      return tentar(0);
     }
 
     function usarCardapio(lista) {
       cardapioTexto = JSON.stringify(lista);
-      catalogo = new Map(lista.filter(p => p && p.nome).map(p => [p.nome, p]));
+      catalogo = new Map();
+      lista.forEach(function (p) { if (p && p.nome) catalogo.set(p.nome, p); });
       render(lista);
     }
 
@@ -1809,25 +2017,26 @@
     function trocarCardapio(lista) {
       if (JSON.stringify(lista) === cardapioTexto) return;
       usarCardapio(lista);
-      let mudou = false;
-      [...carrinho.keys()].forEach(nome => { if (!catalogo.has(nome)) { carrinho.delete(nome); mudou = true; } });
+      var mudou = false;
+      paresDoMapa(carrinho).forEach(function (par) {
+        if (!catalogo.has(par[0])) { carrinho.delete(par[0]); mudou = true; }
+      });
       if (mudou) salvarCarrinho();
-      const termo = document.getElementById("busca").value;
+      var termo = document.getElementById("busca").value;
       if (termo) filtrar(termo);
       if (painelAberto && etapa === "carrinho") desenharCarrinho();
       atualizarTudo();
     }
 
     function erroCardapio() {
-      const main = document.getElementById("conteudo");
+      var main = document.getElementById("conteudo");
       main.innerHTML = "";
       document.getElementById("blocoCats").hidden = true;
       main.appendChild(el("p", "vazio", "Não foi possível carregar o cardápio. Confira a internet e tente de novo."));
-      const b = botao("Tentar de novo", "btn", async () => {
+      var b = botao("Tentar de novo", "btn", function () {
         b.disabled = true;
         b.textContent = "Carregando…";
-        const lista = await buscarCardapio();
-        if (lista) iniciar(lista); else erroCardapio();
+        buscarCardapio().then(function (lista) { if (lista) iniciar(lista); else erroCardapio(); });
       });
       b.style.cssText = "display:block;margin:0 auto;max-width:260px";
       main.appendChild(b);
@@ -1841,42 +2050,73 @@
       retomarPedido();
     }
 
-    async function carregar() {
-      const salvo = cardapioSalvo();
+    function carregar() {
+      var salvo = cardapioSalvo();
       if (salvo) {
         iniciar(salvo);
-        buscarCardapio().then(lista => { if (lista) trocarCardapio(lista); });
+        buscarCardapio().then(function (lista) { if (lista) trocarCardapio(lista); });
         return;
       }
-      const lista = await buscarCardapio();
-      if (lista) iniciar(lista); else erroCardapio();
+      return buscarCardapio().then(function (lista) { if (lista) iniciar(lista); else erroCardapio(); });
     }
 
     // Se a página recarregou enquanto o cliente pagava no app do banco, volta para a tela do pagamento
     function retomarPedido() {
       try {
-        const s = JSON.parse(localStorage.getItem(CHAVE_PEDIDO) || "null");
+        var s = JSON.parse(localStorage.getItem(CHAVE_PEDIDO) || "null");
         if (s && s.auto && s.status === "aguardando" && s.expiraEm > Date.now() && carrinho.size) {
           pag = s;
+          if (BALCAO) nomePagador = s.pagador || "";
           abrirPainel();
           iniciarPoll();
         } else {
           localStorage.removeItem(CHAVE_PEDIDO);
         }
-      } catch {}
+      } catch (e) {}
+    }
+
+    // ===== MODO BALCÃO =====
+    // Limpa tudo e volta ao começo da loja para o próximo cliente
+    function novoCliente() {
+      clearTimeout(fimTimer);
+      descartarPag();
+      carrinho.clear();
+      salvarCarrinho();
+      nomePagador = "";
+      atualizarSaudacao();
+      var busca = document.getElementById("busca");
+      if (busca.value) { busca.value = ""; filtrar(""); }
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      if (painelAberto) fecharPainel(); else atualizarTudo();
+      window.scrollTo(0, 0);
+    }
+    if (BALCAO) {
+      var ultimoToque = Date.now();
+      var tocou = function () { ultimoToque = Date.now(); };
+      ["touchstart", "mousedown", "keydown", "input", "scroll"].forEach(function (ev) {
+        document.addEventListener(ev, tocou, PASSIVO);
+      });
+      setInterval(function () {
+        if (Date.now() - ultimoToque < BALCAO_INATIVO_MS) return;
+        // Não recomeça enquanto o cliente paga no celular, nem por cima da tela de pago
+        // (essa volta sozinha depois de BALCAO_FIM_MS)
+        if (pag && (pag.status === "aguardando" || pag.status === "pago")) return;
+        var sujo = carrinho.size || painelAberto || nomePagador || document.getElementById("busca").value || rolagemY() > 0;
+        if (sujo) novoCliente();
+      }, 10000);
     }
 
     // ===== GESTOS (arrastar) =====
     // Arrastar a tela para a direita volta, como nos apps
     (function arrastarPainel() {
-      let t = null;
-      painel.addEventListener("touchstart", e => {
+      var t = null;
+      painel.addEventListener("touchstart", function (e) {
         if (innerWidth > 760 || e.touches.length > 1) return;
         t = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, ativo: false };
-      }, { passive: true });
-      painel.addEventListener("touchmove", e => {
+      }, PASSIVO);
+      painel.addEventListener("touchmove", function (e) {
         if (!t) return;
-        const dx = e.touches[0].clientX - t.x, dy = e.touches[0].clientY - t.y;
+        var dx = e.touches[0].clientX - t.x, dy = e.touches[0].clientY - t.y;
         if (!t.ativo) {
           if (dx > 14 && dx > Math.abs(dy) * 1.6) { t.ativo = true; painel.classList.add("arrastando"); }
           else if (Math.abs(dy) > 14 || dx < -14) { t = null; return; }
@@ -1886,10 +2126,10 @@
           painel.style.transform = "translateX(" + t.dx + "px)";
           fundo.style.opacity = String(1 - t.dx / innerWidth);
         }
-      }, { passive: true });
-      const soltar = () => {
+      }, PASSIVO);
+      var soltar = function () {
         if (!t) return;
-        const volta = t.ativo && t.dx > innerWidth * .28;
+        var volta = t.ativo && t.dx > innerWidth * .28;
         painel.classList.remove("arrastando");
         painel.style.transform = "";
         fundo.style.opacity = "";
@@ -1902,14 +2142,14 @@
 
     // Arrastar um item do carrinho para a esquerda remove o item
     function arrastarParaRemover(envolve, linha, nome) {
-      let t = null;
-      linha.addEventListener("touchstart", e => {
+      var t = null;
+      linha.addEventListener("touchstart", function (e) {
         t = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, ativo: false };
         linha.classList.remove("solto");
-      }, { passive: true });
-      linha.addEventListener("touchmove", e => {
+      }, PASSIVO);
+      linha.addEventListener("touchmove", function (e) {
         if (!t) return;
-        const dx = e.touches[0].clientX - t.x, dy = e.touches[0].clientY - t.y;
+        var dx = e.touches[0].clientX - t.x, dy = e.touches[0].clientY - t.y;
         if (!t.ativo) {
           if (dx < -12 && -dx > Math.abs(dy) * 1.4) t.ativo = true;
           else if (Math.abs(dy) > 12 || dx > 12) { t = null; return; }
@@ -1919,19 +2159,19 @@
           t.dx = Math.min(0, dx + 12);
           linha.style.transform = "translateX(" + t.dx + "px)";
         }
-      }, { passive: true });
-      const soltar = () => {
+      }, PASSIVO);
+      var soltar = function () {
         if (!t) return;
-        const remove = t.ativo && -t.dx > Math.min(120, envolve.offsetWidth * .35);
+        var remove = t.ativo && -t.dx > Math.min(120, envolve.offsetWidth * .35);
         linha.classList.add("solto");
         t = null;
         if (!remove) { linha.style.transform = ""; return; }
         linha.style.transform = "translateX(-100%)";
         envolve.style.height = envolve.offsetHeight + "px";
-        setTimeout(() => {
+        setTimeout(function () {
           envolve.classList.add("saindo");
           envolve.style.height = "0px";
-          setTimeout(() => {
+          setTimeout(function () {
             carrinho.delete(nome);
             salvarCarrinho();
             avisar(nome + " removido");
@@ -1944,20 +2184,24 @@
     }
 
     // ===== SPLASH =====
-    const inicioSplash = Date.now();
+    var inicioSplash = Date.now();
+    var splashFechando = false;
     function esconderSplash() {
-      const sp = document.getElementById("splash");
-      const espera = Math.max(0, 1300 - (Date.now() - inicioSplash));
-      setTimeout(() => {
-        sp.classList.add("sai");
+      if (splashFechando) return;
+      splashFechando = true;
+      var sp = document.getElementById("splash");
+      var espera = Math.max(0, 1300 - (Date.now() - inicioSplash));
+      setTimeout(function () {
+        if (sp) sp.classList.add("sai");
         document.body.classList.remove("splash-on");
-        setTimeout(() => sp.remove(), 500);
+        setTimeout(function () { if (sp && sp.parentNode) sp.parentNode.removeChild(sp); }, 500);
       }, espera);
     }
 
     document.title = TITULO;
     atualizarSaudacao();
-    carregar().finally(esconderSplash);
+    Promise.resolve().then(carregar).then(esconderSplash, esconderSplash);
+    setTimeout(esconderSplash, 8000);   // segurança: nunca deixa a página presa atrás da splash
   </script>
 </body>
 </html>
